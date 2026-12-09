@@ -185,7 +185,7 @@ function qCard(q, opts = {}) {
     if (shown && !anul) { if (L === q.a) cls = 'right'; else if (L === chosen) cls = 'wrong'; }
     else if (chosen === L) cls = 'sel';
     const dis = (shown || opts.lock) ? ' disabled' : '';
-    return `<li><button type="button" class="opt ${cls}${(mk.x || '').includes(L) ? ' risc' : ''}" data-act="${opts.sim ? 'simans' : 'ans'}" data-q="${q.id}" data-l="${L}"${dis}><span class="bub">${L}</span><span>${esc(o)}</span></button></li>`;
+    return `<li class="optrow"><button type="button" class="opt ${cls}${(mk.x || '').includes(L) ? ' risc' : ''}" data-act="${opts.sim ? 'simans' : 'ans'}" data-q="${q.id}" data-l="${L}"${dis}><span class="bub">${L}</span><span>${esc(o)}</span></button>${dis ? '' : `<button type="button" class="xbtn" data-act="strike" data-q="${q.id}" data-l="${L}" aria-label="Riscar alternativa ${L}">✕</button>`}</li>`;
   }).join('');
   let res = '';
   if (shown) {
@@ -228,7 +228,7 @@ function vPainel() {
   const open = Object.values(S.sims).find(s => !s.fin);
   const wk = weakest().slice(0, 3);
   const done = PLAN.reduce((a, x) => a + (x[2].length && x[2].every((_, i) => (S.pl[x[0]] || {}).done?.[i]) ? 1 : 0), 0);
-  return `
+  return `${bkBanner()}
   <section class="grid2">
     <div class="panel">
       <div class="row" style="justify-content:space-between"><div><span class="muted small">${p[0] === t ? 'Plano de hoje' : 'Próximo dia do plano'} · ${DOWL[parseD(p[0]).getDay()]}, ${fmtD(p[0])}</span><h1>${esc(p[1])}</h1></div><span class="chip ${{leve:'pen',intensa:'bad',prova:'bad',folga:''}[faseOf(p[0], p[1])]}">${{leve:'Fase leve',intensa:'Fase intensa',folga:'Folga',prova:'Dia da prova'}[faseOf(p[0], p[1])]}</span></div>
@@ -347,7 +347,7 @@ function filtered() {
   });
 }
 function vBanco() {
-  const list = filtered(); const per = 10; const pages = Math.max(1, Math.ceil(list.length / per)); if (F.page >= pages) F.page = pages - 1;
+  saveF(); const list = filtered(); const per = 10; const pages = Math.max(1, Math.ceil(list.length / per)); if (F.page >= pages) F.page = pages - 1;
   const slice = list.slice(F.page * per, F.page * per + per);
   const pager = `<div class="row" style="justify-content:space-between"><span class="muted small num">${list.length} questões · página ${F.page + 1} de ${pages}</span><span class="row"><button class="btn" data-act="pg" data-d="-1" ${F.page === 0 ? 'disabled' : ''}>Anterior</button><button class="btn" data-act="pg" data-d="1" ${F.page >= pages - 1 ? 'disabled' : ''}>Próxima</button></span></div>`;
   return `
@@ -362,9 +362,11 @@ function vBanco() {
     </div>
     <div class="row"><button class="btn" data-act="banksim" ${list.length ? '' : 'disabled'}>Fazer estas ${Math.min(list.length, 40)} como simulado</button><button class="btn ghost" data-act="fclear">Limpar filtros</button></div>
   </section>
-  ${pager}
-  <section class="list">${slice.length ? slice.map(q => qCard(q, { study: true })).join('') : '<div class="empty">Nenhuma questão com esses filtros.</div>'}</section>
-  ${slice.length ? pager : ''}`;
+  <div class="row" style="justify-content:space-between"><div class="seg" role="group" aria-label="Modo de exibição"><button data-act="bmode" data-m="lista" aria-pressed="${F.mode !== 'foco'}">Lista</button><button data-act="bmode" data-m="foco" aria-pressed="${F.mode === 'foco'}">Uma por vez</button></div>
+  <button class="btn s ghost" data-act="qconf" aria-pressed="${confOn()}">${confOn() ? '☑' : '☐'} Confirmar antes de responder</button></div>
+  ${F.mode === 'foco' ? (() => { if (!list.length) return '<div class="empty">Nenhuma questão com esses filtros.</div>'; F.idx = Math.max(0, Math.min(list.length - 1, F.idx || 0)); saveF(); const nav = `<div class="row fnav"><button class="btn" data-act="fnav" data-d="-1" ${F.idx === 0 ? 'disabled' : ''}>← Anterior</button><span class="muted small num">Questão ${F.idx + 1} de ${list.length}</span><button class="btn pri" data-act="fnav" data-d="1" ${F.idx >= list.length - 1 ? 'disabled' : ''}>Próxima →</button></div>`; return nav + `<section class="list">${qCard(list[F.idx], { study: true })}</section>` + nav; })()
+  : `${pager}<section class="list">${slice.length ? slice.map(q => qCard(q, { study: true })).join('') : '<div class="empty">Nenhuma questão com esses filtros.</div>'}</section>${slice.length ? pager : ''}`}
+  <p class="small muted" style="margin:0">Atalhos: A–D responde, Shift+letra risca, J/K navega, F marca, N anota. Aperte <kbd>?</kbd> para ver todos.</p>`;
 }
 
 /* ---------- SIMULADO ---------- */
@@ -525,7 +527,7 @@ function vDesempenho() {
   </section>
   <section class="grid2">${prevCard()}<div class="panel"><h2>Previsão ao longo do tempo</h2><div class="fig" id="figPrev" style="height:170px"><svg></svg></div></div></section>
   ${motCard()}${topCard()}
-  ${dataCard()}
+  ${dataCard()}${appCard()}
   ${heatmap()}${qlogCard()}
   <section class="grid2">
     <div class="panel"><h2>Por prova</h2>${exRows.length ? `<div class="scroll"><table><thead><tr><th>Prova</th><th class="r">Feitas</th><th class="r">Acerto</th></tr></thead><tbody>${exRows.map(x => `<tr><td>${esc(examLabel(x.e.id))}</td><td class="r num">${x.a}/${x.n}</td><td class="r num">${pct(x.ok, x.a)}%</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">Sem dados.</p>'}</div>
@@ -575,7 +577,8 @@ function vNotas() {
       <div class="qs">${esc(n.text)}</div>
       ${n.kind === 'q' && Q[n.ref] ? `<details><summary class="btn ghost">Ver a questão</summary>${qCard(Q[n.ref], { reveal: true, lock: true, chosen: R(n.ref)?.a || null })}</details>` : ''}
       <details><summary class="btn ghost">Editar</summary>${noteEditor(n.kind, n.kind === 'l' ? n.id : n.ref, n.area ?? '', 'Texto')}</details></article>`;
-  }).join('') : `<div class="empty">${all.length ? 'Nenhuma anotação com esses filtros.' : 'Nenhuma anotação ainda. Use “Anotar” em qualquer questão, o campo de cada tema no Planejador ou o quadro acima.'}</div>`}</section>`;
+  }).join('') : `<div class="empty">${all.length ? 'Nenhuma anotação com esses filtros.' : 'Nenhuma anotação ainda. Use “Anotar” em qualquer questão, o campo de cada tema no Planejador ou o quadro acima.'}</div>`}</section>
+  ${hlCard()}`;
 }
 
 /* ---------- estilo mystdy: barra lateral, relógio, questões rápidas, relatório ---------- */
@@ -848,7 +851,7 @@ function vVespera() {
     <div class="panel"><h2>Temas que a banca mais repete</h2>${tops.map(t => `<div class="row" style="justify-content:space-between"><span>${esc(t.n)}</span><span class="muted small num">${t.ny} provas</span></div>`).join('')}</div></div>
     <div class="list"><div class="panel"><h2>Anotações importantes ★</h2>${imp.length ? imp.map(([, n]) => `<div class="qx"><span class="tag">${n.kind === 'q' && Q[n.ref] ? esc(examLabel(Q[n.ref].e) + ' · questão ' + Q[n.ref].n) : AREAS[n.area] ? esc(AREAS[n.area]) : 'Livre'}</span><span class="qs">${esc(n.text)}</span></div>`).join('') : '<p class="muted small" style="margin:0">Marque anotações com ★ na aba Anotações para que apareçam aqui.</p>'}</div>
     <div class="panel"><h2>Questões que você mais errou</h2>${often.length ? often.map(q => `<div class="qx"><span class="tag">${esc(examLabel(q.e))} · ${esc(AREAS[q.ar])}</span>${esc(q.s.length > 180 ? q.s.slice(0, 180) + '…' : q.s)}<br><b>${q.a}) ${esc(q.o['ABCD'.indexOf(q.a)] || '')}</b></div>`).join('') : '<p class="muted small" style="margin:0">Sem erros registrados ainda.</p>'}</div>
-    <div class="panel"><h2>No dia</h2><p style="margin:0" class="small">Confira no edital de 2027 o documento exigido, a cor da caneta, o horário de fechamento dos portões e os objetos proibidos, e deixe tudo separado na véspera. Dormir cedo vale mais que uma hora a mais de estudo.</p></div></div></section>`;
+    ${hlCard(12)}<div class="panel"><h2>No dia</h2><p style="margin:0" class="small">Confira no edital de 2027 o documento exigido, a cor da caneta, o horário de fechamento dos portões e os objetos proibidos, e deixe tudo separado na véspera. Dormir cedo vale mais que uma hora a mais de estudo.</p></div></div></section>`;
 }
 
 function motCard() {
@@ -1051,6 +1054,152 @@ document.addEventListener('click', e => {
 });
 function undoToast(msg, fn) { const el = $('#toast'); el.innerHTML = `${esc(msg)} <button type="button" class="undo">Desfazer</button>`; el.classList.add('on'); el.querySelector('.undo').onclick = () => { fn(); el.classList.remove('on'); }; clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 5000); }
 
+/* ---------- qualidade de vida: atalhos, modo foco, confirmação, busca, imagens, letra, destaques, backup, app ---------- */
+const LS = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+Object.assign(F, LS.get('suseme-f', {})); if (!F.mode) F.mode = 'lista'; if (F.idx == null) F.idx = 0;
+const saveF = () => LS.set('suseme-f', F);
+const confOn = () => !!(S.cfg.main || {}).conf;
+const PEND = {};
+function setPending(id, L) {
+  PEND[id] = L; const card = $('#q-' + id); if (!card) return;
+  card.querySelectorAll('.opt[data-act=ans]').forEach(o => o.classList.toggle('sel', o.dataset.l === L));
+  let c = card.querySelector('.qconf'); if (!c) { c = document.createElement('div'); c.className = 'qconf row'; card.querySelector('.opts').after(c); }
+  c.innerHTML = `<button class="btn pri" data-act="ans" data-q="${id}" data-l="${L}" data-ok="1">Confirmar ${L}</button><span class="small muted">ou clique de novo na alternativa · Enter</span>`;
+}
+function openQ(id) { const q = Q[id]; if (!q) return; Object.assign(F, { area: '', ex: q.e, st: 'todas', q: '', page: 0, top: '', mode: 'foco' }); F.idx = Math.max(0, filtered().findIndex(x => x.id === id)); saveF(); go('banco'); }
+/* questão "atual" para os atalhos */
+let kbCard = null;
+document.addEventListener('mouseover', e => { const c = e.target.closest && e.target.closest('article.q[id^="q-"]'); if (c) kbCard = c.id; });
+function curCard() {
+  const all = [...document.querySelectorAll('#view article.q[id^="q-"]')]; if (!all.length) return null;
+  if (kbCard) { const c = document.getElementById(kbCard); if (c && all.includes(c)) { const r = c.getBoundingClientRect(); if (r.bottom > 60 && r.top < innerHeight) return c; } }
+  return all.find(c => c.getBoundingClientRect().bottom > 90) || all[0];
+}
+function focusCard(c) { if (!c) return; kbCard = c.id; document.querySelectorAll('.q.kbcur').forEach(x => x.classList.remove('kbcur')); c.classList.add('kbcur'); c.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+function stepCard(d) {
+  if (SIM.active && view === 'simulado') { simLeave(); SIM.cur = Math.max(0, Math.min(SIM.active.qids.length - 1, SIM.cur + d)); render(); return; }
+  if (view === 'banco' && F.mode === 'foco') { F.idx += d; render(); window.scrollTo(0, 0); return; }
+  const all = [...document.querySelectorAll('#view article.q[id^="q-"]')]; const c = curCard(); const i = all.indexOf(c);
+  if (i + d >= 0 && i + d < all.length) focusCard(all[i + d]);
+  else if (view === 'banco') { const pages = Math.ceil(filtered().length / 10); if (F.page + d >= 0 && F.page + d < pages) { F.page += d; saveF(); render(); window.scrollTo(0, 0); } }
+}
+const typing = () => { const a = document.activeElement; return a && (/INPUT|TEXTAREA|SELECT/.test(a.tagName) || a.isContentEditable); };
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openSearch(); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === 'Escape') { closeOverlay(); return; }
+  if ($('.ovl:not([hidden])')) return;
+  if (typing()) return;
+  const k = e.key; const inSim = SIM.active && view === 'simulado';
+  if (k === '?') { e.preventDefault(); showKeys(); return; }
+  if (k === '/') { e.preventDefault(); openSearch(); return; }
+  if (k === 'j' || k === 'J') { e.preventDefault(); stepCard(1); return; }
+  if (k === 'k' || k === 'K') { e.preventDefault(); stepCard(-1); return; }
+  if (!inSim && (k === 'ArrowRight' || k === 'ArrowLeft') && view === 'banco' && F.mode === 'foco') { e.preventDefault(); stepCard(k === 'ArrowRight' ? 1 : -1); return; }
+  const card = curCard(); if (!card) return; const id = card.id.slice(2);
+  const up = k.toUpperCase(); const map = { '1': 'A', '2': 'B', '3': 'C', '4': 'D' };
+  let L = 'ABCD'.includes(up) && k.length === 1 ? up : map[k];
+  if (L && e.shiftKey && 'ABCD'.includes(up)) { e.preventDefault(); strike(id, up); return; }
+  if (L && !inSim) { const b = card.querySelector(`.opt[data-act=ans][data-l="${L}"]`); if (b && !b.disabled) { e.preventDefault(); b.click(); } return; }
+  if (L && inSim && map[k]) { e.preventDefault(); card.querySelector(`.opt[data-l="${L}"]`)?.click(); return; }
+  if (k === 'Enter' && PEND[id] && !inSim) { e.preventDefault(); card.querySelector('.qconf [data-act=ans]')?.click(); return; }
+  if (up === 'X') { e.preventDefault(); toast('Para riscar: Shift + letra da alternativa'); return; }
+  if (up === 'F') { e.preventDefault(); (inSim ? $('[data-act=sflag]') : card.querySelector('[data-act=flag]'))?.click(); return; }
+  if (up === 'N' && !inSim) { e.preventDefault(); card.querySelector('[data-act=note]')?.click(); return; }
+  if (up === 'G' && !inSim) { e.preventDefault(); card.querySelector('[data-act=reveal]')?.click(); return; }
+  if (up === 'R' && !inSim) { e.preventDefault(); card.querySelector('[data-act=redo]')?.click(); return; }
+});
+/* sobreposições: atalhos, busca, imagem */
+function overlay(id, html, cls = '') {
+  let o = document.getElementById(id); if (!o) { o = document.createElement('div'); o.id = id; o.className = 'ovl'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); document.body.appendChild(o); o.addEventListener('mousedown', e => { if (e.target === o) closeOverlay(); }); }
+  o.innerHTML = `<div class="ovlbox ${cls}">${html}</div>`; o.hidden = false; document.body.classList.add('noscroll'); return o;
+}
+function closeOverlay() { document.querySelectorAll('.ovl').forEach(o => o.hidden = true); document.body.classList.remove('noscroll'); }
+function showKeys() {
+  const K = [['A B C D ou 1 2 3 4', 'Responder a questão'], ['Shift + A B C D', 'Riscar ou desriscar alternativa'], ['Enter', 'Confirmar a resposta (com confirmação ligada)'], ['J ou K', 'Próxima ou anterior questão'], ['← →', 'Navegar no modo uma por vez e no simulado'], ['F', 'Marcar para revisar (dúvida, no simulado)'], ['N', 'Anotar'], ['G', 'Ver gabarito'], ['R', 'Refazer'], ['Ctrl/⌘ + K ou /', 'Busca rápida'], ['?', 'Esta lista'], ['Esc', 'Fechar menus e janelas']];
+  overlay('ovKeys', `<div class="h3row"><h2>Atalhos de teclado</h2><button class="btn s ghost" data-ovclose aria-label="Fechar">✕</button></div><p class="muted small" style="margin:0">Valem para a questão sob o mouse ou a primeira visível. Não funcionam enquanto você digita.</p><dl class="keys">${K.map(([a, b]) => `<dt>${a.split(' ou ').map(x => `<kbd>${esc(x)}</kbd>`).join(' ou ')}</dt><dd>${esc(b)}</dd>`).join('')}</dl>`, 'narrow');
+}
+document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-ovclose]')) closeOverlay(); });
+/* busca rápida */
+let SR = [], srSel = 0;
+const norm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+function srBuild(t) {
+  const n = norm(t).trim(); const R0 = [];
+  if (!n) { Object.keys(TABN).forEach(k => R0.push({ k: 'Aba', l: TABN[k], go: () => go(k) })); return R0; }
+  Object.keys(TABN).forEach(k => { if (norm(TABN[k]).includes(n)) R0.push({ k: 'Aba', l: TABN[k], go: () => go(k) }); });
+  D.exams.forEach(e => { if (norm(examLabel(e.id) + ' ' + e.y + ' ' + e.mod).includes(n)) R0.push({ k: 'Prova', l: examLabel(e.id), go: () => { provaOpen = e.id; provaGab = false; go('provas'); } }); });
+  AREAS.forEach((a, i) => { if (norm(a).includes(n)) R0.push({ k: 'Área', l: a + ' · treinar', go: () => { Object.assign(F, { area: String(i), ex: '', st: 'todas', q: '', page: 0, top: '', idx: 0 }); saveF(); go('banco'); } }); });
+  topicIndex().forEach((tp, i) => { if (norm(tp.n).includes(n)) R0.push({ k: 'Tema', l: `${tp.n} · ${tp.ids.length} questões`, go: () => { Object.assign(F, { area: '', ex: '', st: 'todas', q: '', page: 0, top: String(i), idx: 0 }); saveF(); go('banco'); } }); });
+  const m = n.match(/^(\d{4})\D+(\d{1,2})$/); if (m) { const q = D.q.find(x => String(EX[x.e].y) === m[1] && x.n === Number(m[2])); if (q) R0.unshift({ k: 'Questão', l: `${examLabel(q.e)} · questão ${q.n}`, s: q.s.slice(0, 90), go: () => openQ(q.id) }); }
+  if (n.length >= 3) { let c = 0; for (const q of D.q) { if (c >= 12) break; const hay = norm((q.x || '') + ' ' + q.s + ' ' + q.o.join(' ')); const i = hay.indexOf(n); if (i >= 0) { c++; const raw = ((q.x || '') + ' ' + q.s + ' ' + q.o.join(' ')); R0.push({ k: 'Questão', l: `${examLabel(q.e)} · questão ${q.n} · ${AREAS[q.ar]}`, s: '…' + raw.slice(Math.max(0, i - 40), i + 70) + '…', go: () => openQ(q.id) }); } } }
+  return R0.slice(0, 30);
+}
+function srDraw() {
+  const box = $('#srList'); if (!box) return;
+  box.innerHTML = SR.length ? SR.map((r, i) => `<button type="button" class="sr ${i === srSel ? 'on' : ''}" data-sri="${i}" role="option" aria-selected="${i === srSel}"><span class="chip">${esc(r.k)}</span><span><b>${esc(r.l)}</b>${r.s ? `<br><span class="small muted">${esc(r.s)}</span>` : ''}</span></button>`).join('') : '<p class="muted small" style="margin:8px">Nada encontrado. Tente outro termo, um ano ("2019") ou "2019 25" para a questão 25.</p>';
+  box.querySelector('.sr.on')?.scrollIntoView({ block: 'nearest' });
+}
+function openSearch() {
+  const o = overlay('ovSearch', `<input type="search" id="srIn" placeholder="Buscar prova, área, tema, aba ou texto de questão" aria-label="Busca rápida" autocomplete="off"><div id="srList" class="srlist" role="listbox"></div><p class="small muted" style="margin:0">↑ ↓ para escolher · Enter abre · Esc fecha · Ex.: "2019 25", "HELLP", "Neurologia"</p>`, 'search');
+  const inp = $('#srIn'); SR = srBuild(''); srSel = 0; srDraw(); setTimeout(() => inp.focus(), 0);
+  inp.oninput = () => { SR = srBuild(inp.value); srSel = 0; srDraw(); };
+  inp.onkeydown = e => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); srSel = (srSel + (e.key === 'ArrowDown' ? 1 : -1) + SR.length) % Math.max(1, SR.length); srDraw(); } if (e.key === 'Enter' && SR[srSel]) { e.preventDefault(); const r = SR[srSel]; closeOverlay(); r.go(); } };
+  o.querySelector('#srList').onclick = e => { const b = e.target.closest('[data-sri]'); if (b) { const r = SR[Number(b.dataset.sri)]; closeOverlay(); r.go(); } };
+}
+/* imagens ampliadas */
+let imgZ = 1;
+function openImg(src, alt) { imgZ = 1; overlay('ovImg', `<div class="h3row"><span class="row"><button class="btn s" data-z="-1" aria-label="Diminuir">−</button><button class="btn s" data-z="1" aria-label="Aumentar">+</button><button class="btn s ghost" data-z="0">Ajustar</button></span><button class="btn s ghost" data-ovclose aria-label="Fechar">✕</button></div><div class="imgwrap"><img id="ovI" src="${esc(src)}" alt="${esc(alt || '')}"></div>`, 'wide');
+  const I = $('#ovI'); const set = () => { I.style.width = (imgZ * 100) + '%'; I.style.maxWidth = imgZ === 1 ? '100%' : 'none'; };
+  $('#ovImg').querySelectorAll('[data-z]').forEach(b => b.onclick = () => { const z = Number(b.dataset.z); imgZ = z === 0 ? 1 : Math.max(1, Math.min(4, imgZ + z * 0.5)); set(); });
+  I.ondblclick = () => { imgZ = imgZ > 1 ? 1 : 2; set(); };
+}
+document.addEventListener('click', e => { const im = e.target.closest && e.target.closest('img.qimg'); if (im) openImg(im.getAttribute('src'), im.alt); });
+/* tamanho da letra */
+let QF = LS.get('suseme-qf', 1);
+const applyQF = () => { document.documentElement.style.setProperty('--qf', QF); const l = $('#fsLbl'); if (l) l.textContent = Math.round(QF * 100) + '%'; };
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-fs]'); if (!b) return; QF = Math.round(Math.max(0.85, Math.min(1.5, QF + Number(b.dataset.fs) * 0.1)) * 100) / 100; LS.set('suseme-qf', QF); applyQF(); });
+/* destaques reunidos */
+function hlList(limit) {
+  const out = []; for (const [id, m] of Object.entries(S.mk)) { if (!Q[id]) continue; const parts = []; for (const f of ['x', 's']) for (const [a, b] of (m['h' + f] || [])) parts.push(hlText(id, f).slice(a, b)); if (parts.length) out.push({ id, parts }); }
+  out.sort((a, b) => a.id < b.id ? -1 : 1); return limit ? out.slice(0, limit) : out;
+}
+function hlCard(limit) {
+  const L = hlList(limit); const n = hlList().length;
+  return `<section class="panel"><div class="h3row"><h2>Trechos destacados</h2><span class="small muted">${n} ${n === 1 ? 'questão' : 'questões'}</span></div>${L.length ? L.map(x => { const q = Q[x.id]; return `<div class="qx"><div class="row" style="justify-content:space-between"><span class="tag">${esc(examLabel(q.e))} · questão ${q.n} · ${esc(AREAS[q.ar])}</span><button class="btn s ghost" data-act="openq" data-q="${x.id}">Abrir questão</button></div>${x.parts.map(p => `<mark class="hl">${esc(p)}</mark>`).join(' <span class="muted">·</span> ')}</div>`; }).join('') + (limit && n > limit ? `<p class="small muted" style="margin:0">E mais ${n - limit} na aba Anotações.</p>` : '') : '<p class="muted small" style="margin:0">Selecione um trecho de qualquer enunciado e clique em Destacar. Os trechos aparecem aqui.</p>'}</section>`;
+}
+/* lembrete de backup */
+function bkDue() {
+  if (mode === 'db') return false; const bk = (S.cfg.main || {}).bk; const sn = LS.get('suseme-bksnooze', ''); const t = todayISO();
+  if (sn && sn > t) return false; const nresp = Object.keys(S.resp).length + Object.keys(S.notas).length; if (nresp < 15) return false;
+  return !bk || (parseD(t) - parseD(bk)) / 864e5 >= 7;
+}
+function bkBanner() { if (!bkDue()) return ''; const bk = (S.cfg.main || {}).bk; return `<div class="panel flat row" style="justify-content:space-between;border-color:var(--warn)"><span class="small"><b>Faça um backup.</b> Seu progresso fica só neste navegador${bk ? ` e o último backup foi em ${fmtD(bk)}` : ' e você ainda não fez nenhum backup'}. Limpar o navegador apagaria tudo.</span><span class="row"><button class="btn pri" data-act="backup">Baixar backup</button><button class="btn ghost" data-act="bksnooze">Lembrar em 3 dias</button></span></div>`; }
+/* app instalável e offline (só fora do Claude) */
+let INSTALL = null; const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); INSTALL = e; softRender && softRender(); });
+addEventListener('appinstalled', () => { INSTALL = null; toast('App instalado'); });
+if ('serviceWorker' in navigator && window.top === window && location.protocol === 'https:' && !/claude/.test(location.hostname)) {
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+function appCard() {
+  if (window.top !== window || standalone()) return '';
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  return `<section class="panel"><h2>App no celular e offline</h2><p class="muted small" style="margin:0;max-width:72ch">Instalado, o site abre em tela cheia com ícone próprio e funciona sem internet: questões, comentários e PDFs ficam guardados no aparelho depois da primeira abertura.</p>
+    ${INSTALL ? '<div class="row"><button class="btn pri" data-act="install">Instalar app</button></div>' : `<p class="small" style="margin:0">${ios ? 'No iPhone: abra o site no Safari, toque em Compartilhar (□↑) e depois em <b>Adicionar à Tela de Início</b>.' : 'No Android (Chrome): menu ⋮ › <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>. No computador (Chrome ou Edge): ícone de instalar na barra de endereço.'}</p>`}</section>`;
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest && e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act;
+  if (a === 'install' && INSTALL) { INSTALL.prompt(); await INSTALL.userChoice.catch(() => {}); INSTALL = null; render(); }
+  if (a === 'bksnooze') { LS.set('suseme-bksnooze', addD(todayISO(), 3)); render(); }
+  if (a === 'openq') openQ(b.dataset.q);
+  if (a === 'search') openSearch();
+  if (a === 'keys') showKeys();
+  if (a === 'strike') { e.stopPropagation(); strike(b.dataset.q, b.dataset.l); }
+  if (a === 'bmode') { F.mode = b.dataset.m; if (F.mode === 'foco') F.idx = F.page * 10; else F.page = Math.floor((F.idx || 0) / 10); saveF(); render(); }
+  if (a === 'fnav') { F.idx += Number(b.dataset.d); saveF(); render(); window.scrollTo(0, 0); }
+  if (a === 'qconf') { put('cfg', 'main', Object.assign({}, S.cfg.main || {}, { conf: b.getAttribute('aria-pressed') !== 'true' })); render(); }
+});
+
 /* ---------- ações ---------- */
 function openTask(date, i) {
   const it = dayItems(date).find(x => x.k === String(i)); const a = it && it.a; if (!a) return;
@@ -1065,7 +1214,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const act = b.dataset.act, qid = b.dataset.q;
   if (act === 'ck' || act === 'tsub') return;
-  if (act === 'ans') { if (readOnly) return; answerQ(qid, b.dataset.l); const card = $('#q-' + qid); if (card) card.outerHTML = qCard(Q[qid], { study: true }); return; }
+  if (act === 'ans') { if (readOnly) return; if (confOn() && !b.dataset.ok && PEND[qid] !== b.dataset.l) { setPending(qid, b.dataset.l); return; } delete PEND[qid]; answerQ(qid, b.dataset.l); const card = $('#q-' + qid); if (card) card.outerHTML = qCard(Q[qid], { study: true }); return; }
   if (act === 'reveal') { const card = $('#q-' + qid); if (card) card.outerHTML = qCard(Q[qid], { reveal: true }); return; }
   if (act === 'redo') { const card = $('#q-' + qid); if (card) card.outerHTML = qCard(Q[qid], { chosen: '' }); return; }
   if (act === 'flag') { const r = S.resp[qid] || {}; put('resp', qid, Object.assign({ n: 0, c: 0, ok: false, a: null, t: new Date().toISOString(), d: todayISO() }, r, { f: !r.f })); const card = $('#q-' + qid); if (card) card.outerHTML = qCard(Q[qid], { study: true }); return; }
@@ -1108,8 +1257,8 @@ document.addEventListener('click', e => {
   if (act === 'task') return openTask(b.dataset.d, Number(b.dataset.i));
   if (act === 'train') { Object.assign(F, { area: b.dataset.a, ex: '', st: 'nao', q: '', page: 0 }); return go('banco'); }
   if (act === 'gowrong') { Object.assign(F, { area: '', ex: '', st: 'erradas', q: '', page: 0 }); return go('banco'); }
-  if (act === 'pg') { F.page += Number(b.dataset.d); render(); window.scrollTo(0, 0); return; }
-  if (act === 'fclear') { Object.assign(F, { area: '', ex: '', st: 'todas', q: '', page: 0, top: '' }); render(); return; }
+  if (act === 'pg') { F.page += Number(b.dataset.d); saveF(); render(); window.scrollTo(0, 0); return; }
+  if (act === 'fclear') { Object.assign(F, { area: '', ex: '', st: 'todas', q: '', page: 0, top: '', idx: 0 }); saveF(); render(); return; }
   if (act === 'banksim') { const ids = filtered().slice(0, 40).map(q => q.id).filter(id => Q[id].a !== 'X'); newSim(`Do banco · ${ids.length} questões`, ids, Math.round(ids.length * 3), 'pers'); return; }
   if (act === 'smode') { SIM.cfg.mode = b.dataset.m; render(); return; }
   if (act === 'sarea') { const a = Number(b.dataset.a); const i = SIM.cfg.areas.indexOf(a); if (i >= 0) SIM.cfg.areas.splice(i, 1); else SIM.cfg.areas.push(a); b.setAttribute('aria-pressed', i < 0); return; }
@@ -1138,14 +1287,14 @@ document.addEventListener('change', e => {
   const t = e.target;
   if (t.dataset.act === 'ck') { const d = t.dataset.d, i = t.dataset.i; const st = Object.assign({}, S.pl[d] || {}); st.done = Object.assign({}, st.done || {}, { [i]: t.checked }); put('pl', d, st); render(); return; }
   if (t.dataset.act === 'tsub') { const a = t.dataset.a, j = t.dataset.j; const st = Object.assign({}, S.temas[a] || {}); st.sub = Object.assign({}, st.sub || {}, { [j]: t.checked }); planOpen[a] = true; put('temas', a, st); render(); return; }
-  if (t.dataset.f && t.dataset.f !== 'q') { F[t.dataset.f] = t.value; F.page = 0; render(); return; }
+  if (t.dataset.f && t.dataset.f !== 'q') { F[t.dataset.f] = t.value; F.page = 0; F.idx = 0; saveF(); render(); return; }
   if (t.dataset.s) { SIM.cfg[t.dataset.s] = t.type === 'checkbox' ? t.checked : t.type === 'number' ? Number(t.value) : t.value; return; }
   if (t.dataset.nf && t.dataset.nf !== 'q') { NF[t.dataset.nf] = t.value; render(); return; }
 });
 let qT = null;
 document.addEventListener('input', e => {
   const t = e.target;
-  if (t.dataset.f === 'q') { clearTimeout(qT); qT = setTimeout(() => { F.q = t.value; F.page = 0; render(); const el = $('#f-q'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 350); }
+  if (t.dataset.f === 'q') { clearTimeout(qT); qT = setTimeout(() => { F.q = t.value; F.page = 0; F.idx = 0; saveF(); render(); const el = $('#f-q'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 350); }
   if (t.dataset.nf === 'q') { clearTimeout(qT); qT = setTimeout(() => { NF.q = t.value; render(); const el = $('#nf-q'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 350); }
 });
 document.addEventListener('change', e => { const t = e.target; if (t.dataset.ck) { CK[t.dataset.ck] = Math.max(1, Number(t.value) || 1); ckSave(); ckTick(); } });
@@ -1154,7 +1303,7 @@ document.addEventListener('input', e => { const t = e.target; if (t.dataset.rel)
 document.addEventListener('toggle', e => { const d = e.target; if (d.dataset && d.dataset.tema != null) planOpen[d.dataset.tema] = d.open; }, true);
 window.addEventListener('hashchange', route);
 document.addEventListener('keydown', e => {
-  if (!SIM.active || view !== 'simulado' || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+  if (!SIM.active || view !== 'simulado' || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('.ovl:not([hidden])')) return;
   const k = e.key.toUpperCase();
   if ('ABCD'.includes(k) && k.length === 1) { const s = SIM.active; s.ans[s.qids[SIM.cur]] = k; put('sims', s.id, s); render(); }
   if (e.key === 'ArrowRight') { simLeave(); SIM.cur = Math.min(SIM.active.qids.length - 1, SIM.cur + 1); render(); }
@@ -1168,6 +1317,7 @@ applyTheme(THEME);
 document.addEventListener('click', e => { const b = e.target.closest('[data-theme-set]'); if (!b) return; THEME = b.dataset.themeSet; try { localStorage.setItem('suseme-theme', THEME); } catch (e2) {} applyTheme(THEME); if (view === 'desempenho') drawCharts(); });
 new MutationObserver(() => { const want = THEME === 'auto' ? undefined : THEME; if (document.documentElement.dataset.theme !== want && THEME !== 'auto') applyTheme(THEME); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 /* ---------- início ---------- */
+applyQF();
 (async () => {
   try {
     const res = await fetch('dados.json');

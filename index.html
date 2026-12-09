@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Preparatório SUSEME</title>
 <meta name="theme-color" content="#1d4ed8">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SUSEME">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
 <style>
@@ -192,6 +198,24 @@ mark.hl{background:light-dark(#fde68a,#6b5413);color:inherit;border-radius:3px;p
 body.provamode .wrap{grid-template-columns:minmax(0,1fr);max-width:980px}body.provamode #side,body.provamode #ckBub{display:none!important}
 @media(max-width:600px){.cd{order:3;width:100%;margin:0}.day{min-height:52px;padding:4px}.dl{display:none}.qgrid{grid-template-columns:repeat(8,minmax(0,1fr))}.hbar{grid-template-columns:minmax(0,1fr) 84px}.hbar .track{grid-column:1/-1;order:3}.exam{grid-template-columns:1fr}.simbar{position:static}details.tema summary{grid-template-columns:minmax(0,1fr) 60px}details.tema summary .bar{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.q .qs{font-size:calc(15.5px*var(--qf,1))}.q .qx{font-size:calc(14.5px*var(--qf,1))}.q .opt{font-size:calc(15px*var(--qf,1))}
+.optrow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px}.xbtn{display:none;width:36px;height:36px;border-radius:50%;border:1px solid var(--rule);background:var(--paper);color:var(--muted);font-size:14px;cursor:pointer}
+@media (hover:none),(pointer:coarse){.xbtn{display:inline-grid;place-items:center}}
+.q.kbcur{outline:2px solid var(--pen);outline-offset:3px}.qconf{gap:10px;align-items:center}
+.fnav{justify-content:space-between}
+kbd{font:600 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;border:1px solid var(--rule);border-bottom-width:2px;border-radius:5px;padding:2px 5px;background:var(--soft);color:var(--ink)}
+.top .fs{align-items:center}.top .fs button{min-width:38px}.tsearch kbd{margin-left:4px}
+@media(max-width:700px){.tsearch kbd,.top .fs #fsLbl,.top #stat,.top [data-act=keys]{display:none}.top{position:static;gap:8px}}
+body.noscroll{overflow:hidden}
+.ovl{position:fixed;inset:0;z-index:90;background:rgb(10 12 16/.45);display:grid;place-items:start center;padding:8vh max(16px,env(safe-area-inset-left,0px)) 16px}.ovl[hidden]{display:none}
+.ovlbox{background:var(--paper);color:var(--ink);border:1px solid var(--rule);border-radius:16px;box-shadow:0 20px 50px rgb(0 0 0/.25);padding:16px;width:min(640px,100%);display:flex;flex-direction:column;gap:10px;max-height:84vh;overflow:auto}
+.ovlbox.narrow{width:min(520px,100%)}.ovlbox.wide{width:min(1100px,100%)}
+.ovlbox.search input{font:inherit;font-size:17px;padding:12px 14px;border-radius:10px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);width:100%;box-sizing:border-box}
+.srlist{display:flex;flex-direction:column;gap:2px;overflow:auto;max-height:55vh}.sr{all:unset;box-sizing:border-box;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;padding:8px 10px;border-radius:10px;cursor:pointer}.sr.on,.sr:hover{background:var(--pen-soft)}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin:0;align-items:center}.keys dt{white-space:nowrap}.keys dd{margin:0}
+.imgwrap{overflow:auto;max-height:72vh;background:#fff;border-radius:8px}.imgwrap img{display:block;max-width:100%;cursor:zoom-in}
+img.qimg{cursor:zoom-in}
 </style>
 </head>
 <body>
@@ -199,6 +223,9 @@ body.provamode .wrap{grid-template-columns:minmax(0,1fr);max-width:980px}body.pr
   <div class="brand"><i></i><span>Preparatório SUSEME <small>Medicina · Emergência II</small></span></div>
   <span class="cd" id="cd"></span>
   <span class="stat" id="stat">Carregando…</span>
+  <button class="btn s ghost tsearch" data-act="search" aria-label="Busca rápida">🔍 Buscar <kbd>Ctrl K</kbd></button>
+  <div class="seg fs" role="group" aria-label="Tamanho da letra das questões"><button data-fs="-1" aria-label="Diminuir letra">A−</button><span id="fsLbl" class="small muted num">100%</span><button data-fs="1" aria-label="Aumentar letra">A+</button></div>
+  <button class="btn s ghost" data-act="keys" aria-label="Atalhos de teclado">?</button>
   <div class="seg" role="group" aria-label="Tema" id="themeSeg"><button data-theme-set="light">Claro</button><button data-theme-set="dark">Escuro</button><button data-theme-set="auto">Auto</button></div>
 </header>
 <div class="wrap">
