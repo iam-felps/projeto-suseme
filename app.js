@@ -156,7 +156,7 @@ function totals() { let ans = 0, ok = 0; for (const r of Object.values(S.resp)) 
 const R = id => { const r = S.resp[id]; return r && r.n ? r : null; };
 
 /* ---------- roteamento ---------- */
-const VIEWS = ['painel', 'plano', 'revisar', 'banco', 'simulado', 'provas', 'relogio', 'desempenho', 'relatorio', 'anotacoes', 'vespera'];
+const VIEWS = ['painel', 'plano', 'conteudos', 'revisar', 'banco', 'simulado', 'provas', 'relogio', 'desempenho', 'relatorio', 'anotacoes', 'vespera'];
 let view = 'painel';
 function route() { const h = location.hash.replace('#', ''); view = VIEWS.includes(h) ? h : 'painel'; render(); window.scrollTo(0, 0); }
 function go(v) { if (location.hash === '#' + v) route(); else location.hash = v; }
@@ -169,7 +169,7 @@ function render() {
   if (view === 'painel' || view === 'desempenho') prevSnap();
   $('#stat').textContent = (typeof syncLabel === 'function' && syncLabel()) || (mode === 'db' ? 'Salvo na nuvem' : 'Salvo neste navegador');
   renderSide();
-  const fn = { painel: vPainel, plano: vPlano, banco: vBanco, simulado: vSimulado, provas: vProvas, relogio: vRelogio, desempenho: vDesempenho, relatorio: vRelatorio, anotacoes: vNotas, revisar: vRevisar, vespera: vVespera }[view];
+  const fn = { painel: vPainel, plano: vPlano, banco: vBanco, simulado: vSimulado, provas: vProvas, relogio: vRelogio, desempenho: vDesempenho, relatorio: vRelatorio, anotacoes: vNotas, revisar: vRevisar, vespera: vVespera, conteudos: vConteudos }[view];
   $('#view').innerHTML = fn();
   if (view === 'desempenho') drawCharts();
   ckTick();
@@ -569,6 +569,7 @@ function vNotas() {
 
 /* ---------- estilo mystdy: barra lateral, relógio, questões rápidas, relatório ---------- */
 const ICON = {
+  conteudos: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>',
   painel: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   plano: '<rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4M7 13h10M7 17h6"/>',
   banco: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21h15M9 8l2 2 4-4"/>',
@@ -581,7 +582,7 @@ const ICON = {
   vespera: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
   anotacoes: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4z"/>'
 };
-const TABN = { painel: 'Hoje', plano: 'Planejador', revisar: 'Revisar', banco: 'Questões', simulado: 'Simulado', provas: 'Provas', relogio: 'Relógio', desempenho: 'Desempenho', relatorio: 'Relatório', anotacoes: 'Anotações', vespera: 'Véspera' };
+const TABN = { painel: 'Hoje', plano: 'Planejador', conteudos: 'Conteúdos', revisar: 'Revisar', banco: 'Questões', simulado: 'Simulado', provas: 'Provas', relogio: 'Relógio', desempenho: 'Desempenho', relatorio: 'Relatório', anotacoes: 'Anotações', vespera: 'Véspera' };
 let selDay = null;
 const fmtM = m => { m = Math.round(m || 0); const h = Math.floor(m / 60), r = m % 60; return r ? `${h}h${pad(r)}` : `${h}h`; };
 const metaOf = d => { const o = (S.pl[d] || {}).meta; if (o != null && o !== '') return Number(o); const p = PLANMAP[d]; if (!p) return 0; const f = faseOf(d, p[1]); return f === 'leve' ? 60 : f === 'intensa' ? 210 : 0; };
@@ -1568,6 +1569,33 @@ document.addEventListener('visibilitychange', () => { if (!SYNC || !SYNC.token) 
 setInterval(() => { if (document.visibilityState === 'visible') syncNow(); }, 30000);
 addEventListener('focus', () => syncSoon(300));
 addEventListener('online', () => syncSoon(1000));
+
+const CGROUPS = [["SUS", 0, ["CF/88, arts. 194 a 200 (seguridade social e saúde)", "Lei 8.080: princípios e diretrizes do SUS", "Lei 8.080: competências das esferas de governo", "Lei 8.080: financiamento e gestão", "Lei 8.142: conselhos, conferências e fundos de saúde", "Plano Nacional de Saúde 2024–2027", "Evolução histórica, diretrizes, propostas e financiamento do SUS"]], ["Cardiologia", 1, ["Reanimação cardiopulmonar", "Arritmias cardíacas", "Emergências e urgências hipertensivas; encefalopatia hipertensiva", "Insuficiência cardíaca congestiva", "Suporte hemodinâmico e drogas vasoativas", "Choque cardiogênico", "Infarto agudo do miocárdio", "Alterações valvares", "Pericardite", "Síndrome aórtica aguda: dissecção de aorta"]], ["Infectologia", 2, ["Uso racional de antibióticos: bactericida × bacteriostático", "Meningites e encefalites", "Endocardite", "AIDS", "Dengue, zika e chikungunya", "Tuberculose", "Febre amarela", "Febre tifoide", "Febre maculosa", "Leptospirose", "Hanseníase", "Malária", "Difteria", "Tétano", "Raiva", "Poliomielite", "Sarampo", "Rubéola", "Varicela", "Coqueluche", "Doença de Chagas", "Influenza", "Herpes", "Pediculose"]], ["Choque e sepse", 14, ["Choque séptico"]], ["Epidemiologia", 0, ["Indicadores de saúde", "Estudos epidemiológicos", "Testes diagnósticos", "Medidas de saúde coletiva", "Declaração de óbito"]], ["Gastroenterologia", 3, ["Encefalopatia hepática", "Síndrome hepatorrenal", "Hemorragias digestivas alta e baixa", "Pancreatite", "Abdome agudo", "Insuficiência hepática", "Doenças das vias biliares", "Hepatites virais", "Diarreias", "Obstrução intestinal", "Colite pseudomembranosa", "Peritonite bacteriana espontânea (PBE)", "Doença ulcerosa péptica e H. pylori", "Doença de Crohn × RCU"]], ["Pneumologia", 4, ["Doença pulmonar obstrutiva crônica", "Asma", "Doença pulmonar intersticial", "Insuficiência respiratória e ventilação mecânica", "Trombose venosa profunda", "Tromboembolismo pulmonar", "Pneumonias comunitárias, atípicas e hospitalares", "SARA"]], ["Neurologia", 5, ["Traumatismo cranioencefálico", "Hipertensão intracraniana", "Estado de mal epiléptico", "AVE isquêmico", "AVE hemorrágico", "Morte encefálica e coma", "Hemorragia subaracnoide", "Cefaleias", "Síndrome de Wernicke", "Síndrome de Guillain-Barré", "Miastenia gravis e outras desordens da placa motora", "Delirium"]], ["Trauma", 6, ["Politrauma: ABCDE do trauma", "Trauma abdominal", "Trauma torácico", "Síndrome compartimental abdominal", "Síndrome compartimental muscular", "Queimaduras", "Afogamento"]], ["Ortopedia", 6, ["Lombalgia", "Fratura exposta e fratura patológica", "Patologias da coluna", "Patologias do joelho", "Síndrome do túnel do carpo", "Lesões musculares"]], ["Endocrinologia", 8, ["Diabetes mellitus: cetoacidose × estado hiperosmolar", "Insuficiência adrenal e síndrome de Cushing", "Crise tireotóxica", "Coma mixedematoso", "Nutrição enteral e parenteral"]], ["Eletrólitos e ácido-base", 10, ["Distúrbios ácido-básicos", "Alterações do sódio", "Alterações do potássio", "Alterações do cálcio"]], ["Nefrologia", 11, ["Insuficiência renal aguda e crônica", "Indicações de diálise", "Rabdomiólise", "Síndrome nefrótica e síndrome nefrítica", "NTA × IR pré-renal × nefrite intersticial aguda", "Infecção urinária"]], ["Hematologia", 7, ["Distúrbios da coagulação", "Terapia transfusional", "Anemia ferropriva", "Anemia falciforme", "Anemia megaloblástica", "Anemia sideroblástica", "Talassemias", "Anemia de doença crônica"]], ["Ginecologia e Obstetrícia", 9, ["Síndrome HELLP, eclâmpsia e pré-eclâmpsia", "Hemorragias do primeiro trimestre", "Hemorragias do terceiro trimestre", "Vaginose, herpes e candidíase", "Indicações de cesárea e uso de fórceps", "Crescimento fetal e CIUR"]], ["Toxicologia", 13, ["Intoxicação por benzodiazepínicos", "Intoxicação por cianeto", "Intoxicação por atropina (anticolinérgicos)", "Metemoglobinemia", "Intoxicação por carbamatos", "Intoxicação por organofosforados", "Intoxicação por antidepressivos tricíclicos", "Intoxicação por opioides", "Intoxicação por betabloqueadores", "Intoxicação por cocaína", "Intoxicação por acetaminofeno (paracetamol)", "Acidentes com animais peçonhentos"]], ["Pediatria", 12, ["IVAS e bronquiolite", "Doença de Kawasaki", "Calendário vacinal", "Hidratação pediátrica"]], ["Oncologia", 17, ["Síndrome de lise tumoral", "Síndrome de veia cava superior", "Hipercalcemia", "Análise do líquido ascítico e do derrame pleural"]], ["Reumatologia", 16, ["Febre reumática", "Síndrome do anticorpo antifosfolípide (SAF)", "Hipertermia maligna", "Lúpus eritematoso sistêmico", "Gota", "Artrite séptica"]], ["Dermatologia", 19, ["Eritrodermia", "Psoríase", "Púrpura fulminante", "Urticárias"]]];
+/* ---------- CONTEÚDOS: lista de tudo o que precisa ser visto ---------- */
+function contLoc(t) { // onde o conteúdo está hoje no plano (segue adiamentos e replanejamentos)
+  for (const p of PLAN) { const it = dayItems(p[0]).find(x => x.t === t && !x.moved); if (it) return { d: p[0], k: it.k }; }
+  return null;
+}
+let CF = 'todos';
+function vConteudos() {
+  const t0 = todayISO(); let tot = 0, ok = 0;
+  const G = CGROUPS.map(([lab, a, L]) => { const rows = L.map(t => { const loc = contLoc(t); const done = loc ? isDone(loc.d, loc.k) : false; tot++; if (done) ok++; return { t, loc, done }; }); return { lab, a, rows, ok: rows.filter(r => r.done).length }; });
+  const late = G.reduce((n, g) => n + g.rows.filter(r => !r.done && r.loc && r.loc.d < t0).length, 0);
+  const show = r => CF === 'todos' || (CF === 'pend' ? !r.done : r.done);
+  return `<section><h1>Conteúdos</h1><p class="muted" style="margin:6px 0 0;max-width:72ch">Tudo o que o checklist do edital pede, por área, com o dia em que cada conteúdo está no Planejador. Marcar aqui ou no Planejador é a mesma coisa.</p></section>
+  <section class="panel"><div class="row" style="justify-content:space-between;align-items:baseline"><span><b style="font-size:28px" class="num">${ok}</b><span class="muted"> de ${tot} conteúdos vistos · ${pct(ok, tot)}%</span></span>${late ? `<span class="chip warn">${late} com data já passada</span>` : ''}</div>
+    <div class="bar"><i style="width:${tot ? ok / tot * 100 : 0}%"></i></div>
+    <div class="row" style="justify-content:space-between"><div class="seg" role="group" aria-label="Mostrar">${[['todos', 'Todos'], ['pend', 'Pendentes'], ['vistos', 'Vistos']].map(([k, l]) => `<button data-act="cfilt" data-f="${k}" aria-pressed="${CF === k}">${l}</button>`).join('')}</div>
+    <span class="row"><button class="btn s ghost" data-act="cfold" data-v="1">Recolher tudo</button><button class="btn s ghost" data-act="cfold" data-v="0">Expandir tudo</button></span></div></section>
+  <section class="list">${G.map((g, gi) => { const rows = g.rows.filter(show); if (!rows.length) return ''; return `<details class="panel cgrp" ${LS.get('suseme-cfold', {})[gi] ? '' : 'open'} data-gi="${gi}"><summary class="h3row" style="cursor:pointer"><h2 style="margin:0">${esc(g.lab)}</h2><span class="row" style="gap:10px"><span class="small muted num">${g.ok}/${g.rows.length}</span><span class="bar" style="width:90px;margin:0"><i style="width:${g.ok / g.rows.length * 100}%"></i></span></span></summary>
+    <ul class="checks">${rows.map(r => { const id = 'ct-' + CGROUPS[gi][2].indexOf(r.t); const lateR = !r.done && r.loc && r.loc.d < t0; return `<li><input type="checkbox" id="${gi}-${id}" data-act="ctog" data-d="${r.loc ? r.loc.d : ''}" data-i="${r.loc ? r.loc.k : ''}" ${r.done ? 'checked' : ''} ${r.loc ? '' : 'disabled'}><label for="${gi}-${id}" class="${r.done ? 'done' : ''}">${esc(r.t)}</label>${r.loc ? `<button class="btn s ghost" data-act="pday2" data-d="${r.loc.d}" title="Abrir o dia no Planejador" style="${lateR ? 'color:var(--alarm)' : ''}">${r.loc.d === t0 ? 'hoje' : fmtD(r.loc.d)}</button>` : '<span class="small muted">fora do plano</span>'}</li>`; }).join('')}</ul>
+    <div class="row"><button class="btn s" data-act="train" data-a="${g.a}">Treinar questões de ${esc(AREAS[g.a])}</button></div></details>`; }).join('')}</section>`;
+}
+document.addEventListener('change', e => { const t = e.target; if (t.dataset && t.dataset.act === 'ctog' && t.dataset.d) { const d = t.dataset.d, k = t.dataset.i; const st = Object.assign({}, S.pl[d] || {}); st.done = Object.assign({}, st.done || {}, { [k]: t.checked }); put('pl', d, st); render(); } });
+document.addEventListener('toggle', e => { const d = e.target; if (d.classList && d.classList.contains('cgrp')) { const f = LS.get('suseme-cfold', {}); if (d.open) delete f[d.dataset.gi]; else f[d.dataset.gi] = 1; LS.set('suseme-cfold', f); } }, true);
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-act]'); if (!b) return;
+  if (b.dataset.act === 'cfilt') { CF = b.dataset.f; render(); }
+  if (b.dataset.act === 'cfold') { const f = {}; if (b.dataset.v === '1') CGROUPS.forEach((_, i) => f[i] = 1); LS.set('suseme-cfold', f); render(); } });
 
 /* ---------- ações ---------- */
 function openTask(date, i) {
