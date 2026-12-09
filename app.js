@@ -934,7 +934,8 @@ function dataCard() {
     <p class="muted small" style="margin:0;max-width:72ch">${mode === 'db' ? 'Seu progresso fica salvo na sua conta do Claude.' : 'Seu progresso fica salvo só neste navegador. Faça backup com frequência: limpar o navegador apaga tudo.'} O backup guarda respostas, anotações, plano, simulados, tempo e revisões num arquivo .json, que você restaura aqui ou em outra cópia da plataforma (por exemplo, a do GitHub Pages).${bk ? ` Último backup: ${fmtD(bk)}.` : ''}</p>
     <div class="row"><button class="btn pri" data-act="backup">Baixar backup</button><label class="btn" style="cursor:pointer">Restaurar backup<input type="file" accept=".json,application/json" id="restoreF" hidden></label></div>
     <h3>Anki</h3><p class="muted small" style="margin:0;max-width:72ch">Gera um arquivo .txt com ${nR} card(s): suas anotações e as questões que você errou, com gabarito e comentário no verso e etiquetas por área. No Anki: Arquivo › Importar, escolha o arquivo; o baralho SUSEME e o tipo Básico já vêm configurados.</p>
-    <div class="row"><button class="btn" data-act="anki" ${nR ? '' : 'disabled'}>Exportar para o Anki</button></div></section>`;
+    <div class="row"><button class="btn" data-act="anki" ${nR ? '' : 'disabled'}>Exportar para o Anki</button></div>
+    <h3>Recomeçar do zero</h3>${RESETASK ? `<div class="panel flat" style="border-color:var(--alarm);background:var(--alarm-soft)"><p class="small" style="margin:0"><b>Apagar todo o progresso?</b> Somem respostas, simulados, anotações, destaques, riscos, flashcards, revisões, marcações do plano, tempo de estudo e metas${mode === 'db' ? ', inclusive na sua conta do Claude' : ''}. As questões e as provas continuam. Se quiser guardar uma cópia, baixe o backup antes.</p><div class="row"><button class="btn" data-act="backup">Baixar backup</button><button class="btn" style="background:var(--alarm);color:#fff;border-color:var(--alarm)" data-act="resetgo">Sim, apagar tudo</button><button class="btn ghost" data-act="resetno">Cancelar</button></div></div>` : `<p class="muted small" style="margin:0;max-width:72ch">Apaga todo o seu progresso nesta ${mode === 'db' ? 'conta' : 'cópia da plataforma'} e deixa como no primeiro acesso.</p><div class="row"><button class="btn" style="color:var(--alarm);border-color:var(--alarm)" data-act="resetask">Apagar todo o progresso…</button></div>`}</section>`;
 }
 
 /* ---------- riscar alternativas, destacar enunciado e menu do botão direito ---------- */
@@ -1200,6 +1201,21 @@ document.addEventListener('click', async e => {
   if (a === 'qconf') { put('cfg', 'main', Object.assign({}, S.cfg.main || {}, { conf: b.getAttribute('aria-pressed') !== 'true' })); render(); }
 });
 
+let RESETASK = false;
+function resetAll() {
+  const snap = JSON.parse(backupJSON()).data; let n = 0;
+  for (const col of COLS) for (const id of Object.keys(S[col])) { del(col, id); n++; }
+  if (SIM.active) { clearInterval(SIM.tick); SIM.active = null; } SIM.review = null; SIM.confirm = false;
+  for (const k in PEND) delete PEND[k];
+  Object.assign(F, { area: '', ex: '', st: 'todas', q: '', page: 0, top: '', mode: 'lista', idx: 0 }); saveF();
+  try { ['suseme-bksnooze', 'suseme-ck'].forEach(k => localStorage.removeItem(k)); } catch (e) {}
+  if (typeof CK !== 'undefined') Object.assign(CK, CKDEF);
+  RESETASK = false; selDay = null; go('painel'); render();
+  undoToast(`Progresso apagado (${n} registros)`, () => { for (const col of COLS) for (const [id, v] of Object.entries(snap[col] || {})) put(col, id, v); toast('Progresso restaurado'); render(); });
+  clearTimeout(toast.t); toast.t = setTimeout(() => $('#toast').classList.remove('on'), 12000);
+}
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act;
+  if (a === 'resetask') { RESETASK = true; render(); } if (a === 'resetno') { RESETASK = false; render(); } if (a === 'resetgo') resetAll(); });
 /* ---------- ações ---------- */
 function openTask(date, i) {
   const it = dayItems(date).find(x => x.k === String(i)); const a = it && it.a; if (!a) return;
