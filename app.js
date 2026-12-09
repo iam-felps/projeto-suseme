@@ -89,7 +89,7 @@ function loadLocal() { try { const s = JSON.parse(localStorage.getItem('suseme-v
 function saveLocal() { try { localStorage.setItem('suseme-v1', JSON.stringify(S)); } catch (e) {} }
 const chains = {};
 function put(col, id, data) {
-  S[col][id] = data;
+  S[col][id] = data; if (typeof syncMark === 'function') syncMark(col, id, false);
   if (mode !== 'db') { saveLocal(); return; }
   const key = col + '/' + id;
   chains[key] = (chains[key] || Promise.resolve()).then(() => base.collection(col).doc(id).set(data)).catch(e => {
@@ -100,7 +100,7 @@ function put(col, id, data) {
   saveLocal();
 }
 function del(col, id) {
-  delete S[col][id];
+  delete S[col][id]; if (typeof syncMark === 'function') syncMark(col, id, true);
   saveLocal();
   if (mode === 'db') base.collection(col).doc(id).delete().catch(() => toast('Não foi possível apagar.'));
 }
@@ -164,7 +164,7 @@ function render() {
   document.body.dataset.view = view;
   document.body.classList.toggle('provamode', !!(SIM.active && SIM.active.real && view === 'simulado'));
   if (view === 'painel' || view === 'desempenho') prevSnap();
-  $('#stat').textContent = mode === 'db' ? 'Salvo na nuvem' : 'Salvo neste navegador';
+  $('#stat').textContent = (typeof syncLabel === 'function' && syncLabel()) || (mode === 'db' ? 'Salvo na nuvem' : 'Salvo neste navegador');
   renderSide();
   const fn = { painel: vPainel, plano: vPlano, banco: vBanco, simulado: vSimulado, provas: vProvas, relogio: vRelogio, desempenho: vDesempenho, relatorio: vRelatorio, anotacoes: vNotas, revisar: vRevisar, vespera: vVespera }[view];
   $('#view').innerHTML = fn();
@@ -510,7 +510,7 @@ function vDesempenho() {
   </section>
   <section class="grid2">${prevCard()}<div class="panel"><h2>Previsão ao longo do tempo</h2><div class="fig" id="figPrev" style="height:170px"><svg></svg></div></div></section>
   ${motCard()}${topCard()}
-  ${dataCard()}${appCard()}
+  ${syncCard()}${dataCard()}${appCard()}
   ${heatmap()}${qlogCard()}
   <section class="grid2">
     <div class="panel"><h2>Por prova</h2>${exRows.length ? `<div class="scroll"><table><thead><tr><th>Prova</th><th class="r">Feitas</th><th class="r">Acerto</th></tr></thead><tbody>${exRows.map(x => `<tr><td>${esc(examLabel(x.e.id))}</td><td class="r num">${x.a}/${x.n}</td><td class="r num">${pct(x.ok, x.a)}%</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">Sem dados.</p>'}</div>
@@ -1154,7 +1154,7 @@ function hlCard(limit) {
 }
 /* lembrete de backup */
 function bkDue() {
-  if (mode === 'db') return false; const bk = (S.cfg.main || {}).bk; const sn = LS.get('suseme-bksnooze', ''); const t = todayISO();
+  if (mode === 'db' || (typeof SYNC !== 'undefined' && SYNC && SYNC.token && !SYNC.err)) return false; const bk = (S.cfg.main || {}).bk; const sn = LS.get('suseme-bksnooze', ''); const t = todayISO();
   if (sn && sn > t) return false; const nresp = Object.keys(S.resp).length + Object.keys(S.notas).length; if (nresp < 15) return false;
   return !bk || (parseD(t) - parseD(bk)) / 864e5 >= 7;
 }
@@ -1482,6 +1482,80 @@ document.addEventListener('click', e => {
   if (k === 'cktest') { ckBeep('pausa'); try { if ('Notification' in window && Notification.permission === 'granted') new Notification('Preparatório SUSEME', { body: 'Teste de aviso do relógio', icon: 'icon-192.png' }); else ckAskNotify(); } catch (e2) {} }
 });
 
+/* ---------- sincronização entre aparelhos (GitHub Gist secreto) ---------- */
+const SYNCFILE = 'suseme-progresso.json', SYNCDESC = 'Preparatório SUSEME · progresso (sincronização)';
+let SYNC = LS.get('suseme-sync', null);            // { token, gist, last, err }
+let STS = LS.get('suseme-syncts', {});            // { 'col/id': { t, d } }
+const syncOK = () => mode !== 'db' && window.top === window && (location.protocol === 'https:' || location.hostname === 'localhost');
+let stsT = null; const saveSTS = () => { clearTimeout(stsT); stsT = setTimeout(() => LS.set('suseme-syncts', STS), 300); };
+function syncMark(col, id, d) { STS[col + '/' + id] = d ? { t: Date.now(), d: 1 } : { t: Date.now() }; saveSTS(); syncSoon(); }
+const SYNCST = { busy: false, again: false, timer: null, msg: '' };
+async function gh(path, opts = {}) {
+  const r = await fetch('https://api.github.com' + path, Object.assign({}, opts, { headers: Object.assign({ Authorization: 'Bearer ' + SYNC.token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' }, opts.body ? { 'Content-Type': 'application/json' } : {}) }));
+  if (!r.ok) { const e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
+  return r.status === 204 ? null : r.json();
+}
+function syncPayload() { const data = {}; for (const col of COLS) data[col] = S[col]; return JSON.stringify({ app: 'suseme', v: 1, at: Date.now(), ts: STS, data }); }
+async function syncFind() {
+  for (let page = 1; page <= 5; page++) { const L = await gh(`/gists?per_page=100&page=${page}`); const g = L.find(x => x.files && x.files[SYNCFILE]); if (g) return g.id; if (L.length < 100) break; }
+  const g = await gh('/gists', { method: 'POST', body: JSON.stringify({ description: SYNCDESC, public: false, files: { [SYNCFILE]: { content: syncPayload() } } }) }); return g.id;
+}
+async function syncRead() {
+  const g = await gh('/gists/' + SYNC.gist); const f = g.files && g.files[SYNCFILE]; if (!f) return null;
+  const txt = f.truncated ? await (await fetch(f.raw_url)).text() : f.content; try { return JSON.parse(txt); } catch (e) { return null; }
+}
+function syncMerge(rem) {
+  let changed = false, pushNeeded = !rem;
+  for (const col of COLS) for (const id of Object.keys(S[col])) if (!STS[col + '/' + id]) STS[col + '/' + id] = { t: 1 };
+  if (rem && rem.ts && rem.data) {
+    const keys = new Set([...Object.keys(STS), ...Object.keys(rem.ts)]);
+    for (const k of keys) {
+      const l = STS[k] || { t: 0 }, r = rem.ts[k] || { t: 0 }; const i = k.indexOf('/'); const col = k.slice(0, i), id = k.slice(i + 1); if (!S[col]) continue;
+      if (r.t > l.t) { if (r.d) { if (id in S[col]) { delete S[col][id]; changed = true; } } else { const v = (rem.data[col] || {})[id]; if (v !== undefined && JSON.stringify(v) !== JSON.stringify(S[col][id])) { S[col][id] = v; changed = true; } } STS[k] = r; }
+      else if (l.t > r.t) pushNeeded = true;
+    }
+  }
+  LS.set('suseme-syncts', STS); if (changed) saveLocal(); return { changed, pushNeeded };
+}
+async function syncNow(manual) {
+  if (!SYNC || !SYNC.token || !syncOK()) return; if (SYNCST.busy) { SYNCST.again = true; return; }
+  SYNCST.busy = true; SYNCST.msg = 'Sincronizando…'; syncPaint();
+  try {
+    if (!SYNC.gist) { SYNC.gist = await syncFind(); LS.set('suseme-sync', SYNC); }
+    let rem = null; try { rem = await syncRead(); } catch (e) { if (e.status === 404) { SYNC.gist = await syncFind(); LS.set('suseme-sync', SYNC); rem = await syncRead(); } else throw e; }
+    const { changed, pushNeeded } = syncMerge(rem);
+    if (pushNeeded) await gh('/gists/' + SYNC.gist, { method: 'PATCH', body: JSON.stringify({ files: { [SYNCFILE]: { content: syncPayload() } } }) });
+    SYNC.last = Date.now(); SYNC.err = null; LS.set('suseme-sync', SYNC); SYNCST.msg = '';
+    if (changed) { render(); if (manual) toast('Dados de outro aparelho recebidos'); } else if (manual) toast('Tudo sincronizado');
+  } catch (e) {
+    SYNC.err = e.status === 401 ? 'Token inválido ou expirado. Gere um novo e conecte de novo.' : e.status === 403 || e.status === 404 ? 'O token não tem permissão de Gists (leitura e escrita).' : 'Sem conexão. Tento de novo em instantes.';
+    LS.set('suseme-sync', SYNC); SYNCST.msg = ''; if (manual) toast(SYNC.err);
+  } finally { SYNCST.busy = false; syncPaint(); if (SYNCST.again) { SYNCST.again = false; syncSoon(1500); } }
+}
+function syncSoon(ms = 8000) { if (!SYNC || !SYNC.token || !syncOK()) return; clearTimeout(SYNCST.timer); SYNCST.timer = setTimeout(() => syncNow(), ms); }
+function syncLabel() {
+  if (!SYNC || !SYNC.token || !syncOK()) return null; if (SYNCST.msg) return SYNCST.msg; if (SYNC.err) return '⚠ Sincronização com erro';
+  if (!SYNC.last) return 'Sincronização ligada'; const d = new Date(SYNC.last); return `Sincronizado às ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+function syncPaint() { const l = syncLabel(); const st = $('#stat'); if (st && l) st.textContent = l; const c = $('#syncState'); if (c) c.innerHTML = syncStateHTML(); }
+function syncStateHTML() { return SYNC && SYNC.err ? `<span style="color:var(--alarm)">${esc(SYNC.err)}</span>` : esc(syncLabel() || ''); }
+async function syncConnect(token) {
+  token = (token || '').trim(); if (!/^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(token)) { toast('Isso não parece um token do GitHub. Ele começa com github_pat_'); return; }
+  SYNC = { token, gist: null, last: null, err: null }; LS.set('suseme-sync', SYNC); render(); await syncNow(true); render();
+}
+function syncDisconnect() { SYNC = null; try { localStorage.removeItem('suseme-sync'); } catch (e) {} toast('Sincronização desligada neste aparelho. Seus dados continuam aqui.'); render(); }
+function syncCard() {
+  if (mode === 'db' || window.top !== window) return `<section class="panel"><h2>Sincronizar celular e computador</h2><p class="muted small" style="margin:0">Na versão do Claude o progresso já fica salvo na sua conta. A sincronização entre aparelhos é para o site do GitHub (iam-felps.github.io/projeto-suseme).</p></section>`;
+  if (SYNC && SYNC.token) return `<section class="panel"><h2>Sincronizar celular e computador</h2><p class="small" style="margin:0" id="syncState">${syncStateHTML()}</p><p class="muted small" style="margin:0;max-width:72ch">Seu progresso vai para um arquivo secreto na sua conta do GitHub e volta para os outros aparelhos conectados. Sincroniza ao abrir o site, alguns segundos depois de cada mudança e a cada 2 minutos.</p><div class="row"><button class="btn pri" data-act="syncnow">Sincronizar agora</button><button class="btn ghost" data-act="syncoff">Desligar neste aparelho</button></div></section>`;
+  return `<section class="panel"><h2>Sincronizar celular e computador</h2><p class="muted small" style="margin:0;max-width:72ch">Cole aqui um token do GitHub com permissão só de <b>Gists</b>. Faça o mesmo em cada aparelho, com o mesmo token. O token fica guardado apenas neste navegador.</p>
+    <form class="row" id="syncForm" style="gap:6px"><input type="password" id="syncTok" autocomplete="off" placeholder="github_pat_…" aria-label="Token do GitHub" style="flex:1 1 260px;min-width:0;font:inherit;padding:9px 11px;border-radius:10px;border:1px solid var(--rule);background:var(--paper);color:var(--ink)"><button class="btn pri" type="submit">Conectar</button></form></section>`;
+}
+document.addEventListener('submit', e => { if (e.target.id === 'syncForm') { e.preventDefault(); syncConnect($('#syncTok').value); } });
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-act]'); if (!b) return; if (b.dataset.act === 'syncnow') syncNow(true); if (b.dataset.act === 'syncoff') syncDisconnect(); });
+document.addEventListener('visibilitychange', () => { if (!SYNC || !SYNC.token) return; if (document.visibilityState === 'visible') syncSoon(500); else syncNow(); });
+setInterval(() => { if (document.visibilityState === 'visible') syncNow(); }, 120000);
+addEventListener('online', () => syncSoon(1000));
+
 /* ---------- ações ---------- */
 function openTask(date, i) {
   const it = dayItems(date).find(x => x.k === String(i)); const a = it && it.a; if (!a) return;
@@ -1600,6 +1674,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-them
 new MutationObserver(() => { const want = THEME === 'auto' ? undefined : THEME; if (document.documentElement.dataset.theme !== want && THEME !== 'auto') applyTheme(THEME); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 /* ---------- início ---------- */
 applyQF();
+setTimeout(() => syncNow(), 1500);
 (async () => {
   try {
     const res = await fetch('dados.json');
