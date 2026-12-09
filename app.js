@@ -1234,7 +1234,7 @@ function bqList() {
     if (term && !((q.x || '') + ' ' + q.s + ' ' + q.o.join(' ')).toLowerCase().includes(term)) return false;
     return true;
   });
-  if (!F.shq) L = L.map((q, i) => [q, i]).sort((a, b) => a[0].ar - b[0].ar || a[1] - b[1]).map(x => x[0]);
+  if (!F.shq) L = L.slice().sort((a, b) => EX[b.e].y - EX[a.e].y || (/cti$/.test(a.e) - /cti$/.test(b.e)) || a.n - b.n);
   else { const r = bqRng(bqH('seed' + F.seed) * 2654435761); for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } }
   return L;
 }
@@ -1247,10 +1247,10 @@ function vBanco() {
   const MQ = D.q.filter(inBqMod); const st = MQ.map(bqStatus); const graded = st.filter(s => s !== 'new');
   const ok = st.filter(s => s === 'ok').length, bad = st.filter(s => s === 'bad').length;
   const nex = new Set(MQ.map(q => q.e)).size;
-  const grouped = !F.shq && (F.area === '' || F.area == null);
+  const grouped = !F.shq && !F.ex;
   const areasIn = AREAS.map((a, i) => [a, i]).filter(([, i]) => MQ.some(q => q.ar === i));
   const exIn = D.exams.filter(e => MQ.some(q => q.e === e.id));
-  const grid = L.map((q, i) => { const s = bqStatus(q); const head = grouped && (i === 0 || L[i - 1].ar !== q.ar) ? `<div class="b-ghead">${esc(AREAS[q.ar])}</div>` : ''; return head + `<button type="button" class="b-cell ${s === 'new' ? '' : s} ${i === ci ? 'cur' : ''} ${bqMark(q.id) ? 'mk' : ''} ${bqNote(q.id) ? 'nt' : ''}" data-b="go" data-i="${i}" aria-label="Questão ${i + 1}">${i + 1}</button>`; }).join('');
+  const grid = L.map((q, i) => { const s = bqStatus(q); const head = grouped && (i === 0 || L[i - 1].e !== q.e) ? `<div class="b-ghead">${esc(examLabel(q.e))}</div>` : ''; return head + `<button type="button" class="b-cell ${s === 'new' ? '' : s} ${i === ci ? 'cur' : ''} ${bqMark(q.id) ? 'mk' : ''} ${bqNote(q.id) ? 'nt' : ''}" data-b="go" data-i="${i}" aria-label="Questão ${i + 1}">${i + 1}</button>`; }).join('');
   return `<div class="bq" id="bq">
   <div class="b-head"><div><h1>Banco de Questões · ${esc(bqMods.find(m => m[0] === F.mod)[1] === 'Todas' ? 'Todas as questões' : bqMods.find(m => m[0] === F.mod)[1])}</h1>
     <p class="b-sub">${MQ.length} questões de ${nex} provas da SUSEME · gabarito oficial com comentário</p></div>
