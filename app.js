@@ -270,7 +270,9 @@ function dayChecklist(date, pre = 'pa') {
   return `<ul class="checks">${items.map(it => {
     if (it.moved) return `<li style="opacity:.55"><span>↷</span><span class="done">${esc(it.t)}</span><span class="small muted">movida p/ ${fmtD(it.moved)}</span></li>`;
     const d = isDone(date, it.k);
-    return `<li><input type="checkbox" id="${pre}-${date}-${it.k}" data-act="ck" data-d="${date}" data-i="${it.k}" ${d ? 'checked' : ''}><label for="${pre}-${date}-${it.k}" class="${d ? 'done' : ''}">${esc(it.t)}${it.from ? ` <span class="chip warn">de ${fmtD(it.from)}</span>` : ''}</label>${it.a ? `<button class="btn" data-act="task" data-d="${date}" data-i="${it.k}">Abrir</button>` : '<span></span>'}</li>`;
+    if (it.own && ownEditing === date + '|' + it.k) return `<li><span></span><form class="row ownedit" data-d="${date}" data-k="${it.k}" style="gap:6px;flex-wrap:nowrap"><input type="text" value="${esc(it.t)}" aria-label="Editar tarefa" style="flex:1;min-width:0"><button class="btn s pri" type="submit">Salvar</button><button class="btn s ghost" type="button" data-act="owncancel">Cancelar</button></form><span></span></li>`;
+    const ownb = it.own ? `<span class="row" style="gap:2px;flex-wrap:nowrap"><button class="btn s ghost" data-act="ownedit" data-d="${date}" data-i="${it.k}" aria-label="Editar tarefa">✎</button><button class="btn s ghost" data-act="owndel" data-d="${date}" data-i="${it.k}" aria-label="Apagar tarefa">×</button></span>` : '';
+    return `<li><input type="checkbox" id="${pre}-${date}-${it.k}" data-act="ck" data-d="${date}" data-i="${it.k}" ${d ? 'checked' : ''}><label for="${pre}-${date}-${it.k}" class="${d ? 'done' : ''}">${esc(it.t)}${it.from ? ` <span class="chip warn">de ${fmtD(it.from)}</span>` : ''}</label>${it.a ? `<button class="btn" data-act="task" data-d="${date}" data-i="${it.k}">Abrir</button>` : ownb || '<span></span>'}</li>`;
   }).join('')}</ul>`;
 }
 
@@ -294,6 +296,7 @@ function vPlano() {
   return `
   ${overdue().length ? `<div class="panel flat row" style="justify-content:space-between"><span><b>${overdue().length}</b> tarefa(s) de dias anteriores não foram feitas. O replanejamento espalha essas tarefas pelos próximos dias (no máximo 2 extras por dia), sem mexer nas folgas.</span><button class="btn pri" data-act="replan">Replanejar</button></div>` : ''}
   <section><h1>Cronograma até 17/01</h1><p class="muted" style="margin:6px 0 0;max-width:70ch">Começa em 09/12 com uma prova diagnóstica. Dias de estudo de 3 a 4h, uma prova antiga completa todo sábado, dias leves nas vésperas de Natal e Ano-Novo e folga nos feriados. A data da prova é estimada: confira quando o edital de 2027 sair.</p></section>
+  ${icsCard()}
   <section class="grid2">
     <div class="panel">
       <div class="row" style="justify-content:space-between"><h2>${MES[m - 1][0].toUpperCase() + MES[m - 1].slice(1)} ${y}</h2>
@@ -304,7 +307,7 @@ function vPlano() {
     <div class="panel">
       <span class="muted small">${DOWL[parseD(planSel).getDay()]}, ${fmtD(planSel)} · ${{leve:'fase leve',intensa:'fase intensa',folga:'folga',prova:'dia da prova'}[faseOf(planSel, p[1])]}</span>
       <h2>${esc(p[1])}</h2>
-      ${dayChecklist(planSel, 'pl')}
+      ${dayChecklist(planSel, 'pl')}${ownBox(planSel)}
       <div class="row" style="align-items:flex-end"><label class="f">Meta do dia (min)<input type="number" min="0" step="15" id="pm-${planSel}" value="${metaOf(planSel)}" style="width:110px"></label><button class="btn" data-act="pmeta" data-d="${planSel}">Salvar meta</button><span class="muted small">Estudado: ${fmtM(minOf(planSel))}</span></div>
       <label class="f">Anotações do dia<textarea id="pn-${planSel}" data-pnote="${planSel}" placeholder="O que ficou pendente, dúvidas para revisar…">${esc(st.nota || '')}</textarea></label>
       <div class="row"><button class="btn" data-act="pnotesave" data-d="${planSel}">Salvar anotação do dia</button></div>
@@ -596,7 +599,7 @@ const ckFrac = () => ckUp() ? (ckEl() % 3600) / 3600 : Math.min(1, ckEl() / ckLe
 const phLabel = () => CK.phase === 'foco' ? (CK.mode === 'crono' ? 'CRONÔMETRO' : CK.mode === 'timer' ? 'TIMER' : 'FOCO') : 'PAUSA';
 const fmtClk = s => { s = Math.round(s); const h = Math.floor(s / 3600); return (h ? h + ':' : '') + `${pad(Math.floor(s % 3600 / 60))}:${pad(s % 60)}`; };
 function ckCommit() { if (CK.phase !== 'foco') return; const sec = ckEl() - (CK.cm || 0); if (sec < 30) return; CK.cm = (CK.cm || 0) + sec; const d = todayISO(); const cur = (S.tempo[d] || {}).m || 0; put('tempo', d, { m: Math.round((cur + sec / 60) * 10) / 10 }); }
-function ckToggle() { if (CK.run) { CK.acc = ckEl(); CK.run = false; ckCommit(); } else { CK.t0 = Date.now(); CK.run = true; } ckSave(); render(); }
+function ckToggle() { if (CK.run) { CK.acc = ckEl(); CK.run = false; ckCommit(); } else { CK.t0 = Date.now(); CK.run = true; ckAskNotify(); try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); AC.resume && AC.resume(); } catch (e) {} } ckSave(); render(); }
 function ckNext() { CK.phase = CK.phase === 'foco' ? 'pausa' : 'foco'; CK.acc = 0; CK.cm = 0; CK.t0 = Date.now(); }
 function ckReset() { if (CK.run || CK.acc) { CK.acc = ckEl(); ckCommit(); } CK.run = false; CK.acc = 0; CK.cm = 0; CK.phase = 'foco'; ckSave(); render(); }
 function ckSkip() {
@@ -610,12 +613,12 @@ function ckMode(m) { if (CK.run || CK.acc) { CK.acc = ckEl(); ckCommit(); } Obje
 function ckTick() {
   if (CK.run && !ckUp() && ckLeft() <= 0) {
     CK.acc = ckLen(); CK.t0 = Date.now(); ckCommit();
-    if (CK.mode === 'timer') { CK.run = false; CK.acc = 0; CK.cm = 0; toast('Timer encerrado.'); }
-    else if (CK.mode === 'flow') { ckNext(); CK.run = false; toast('Pausa encerrada. Inicie o próximo bloco quando quiser.'); }
-    else { ckNext(); toast(CK.phase === 'pausa' ? 'Bloco concluído. Hora da pausa.' : 'Pausa encerrada. De volta aos estudos.'); }
+    if (CK.mode === 'timer') { CK.run = false; CK.acc = 0; CK.cm = 0; toast('Timer encerrado.'); ckAlarm('Timer encerrado.', 'pausa'); }
+    else if (CK.mode === 'flow') { ckNext(); CK.run = false; toast('Pausa encerrada. Inicie o próximo bloco quando quiser.'); ckAlarm('Pausa encerrada. Inicie o próximo bloco quando quiser.', 'foco'); }
+    else { ckNext(); const m = CK.phase === 'pausa' ? 'Bloco concluído. Hora da pausa.' : 'Pausa encerrada. De volta aos estudos.'; toast(m); ckAlarm(m, CK.phase); }
     ckSave(); render(); return;
   }
-  const txt = fmtClk(ckShown());
+  const txt = fmtClk(ckShown()); ckTitle();
   for (const id of ['hjT', 'ckBig']) { const el = document.getElementById(id); if (el) el.textContent = txt; }
   const arc = document.getElementById('ckArc'); if (arc) arc.style.strokeDashoffset = String(arc.dataset.c * (1 - ckFrac()));
   const fl = document.getElementById('flowHint'); if (fl) fl.textContent = 'Pausa prevista: ' + fmtClk(Math.max(60, ckEl() / (CK.fdiv || 5)));
@@ -636,6 +639,7 @@ function vRelogio() {
     <div class="ckctl"><button class="btn pri" style="min-width:130px" data-act="ckToggle">${CK.run ? 'Pausar' : ckEl() > 0 ? 'Continuar' : 'Iniciar'}</button>${CK.mode === 'pomo' ? `<button class="btn" data-act="ckSkip">${CK.phase === 'foco' ? 'Ir para a pausa' : 'Pular a pausa'}</button>` : CK.mode === 'flow' ? `<button class="btn" data-act="ckSkip" >${CK.phase === 'foco' ? 'Parar e descansar' : 'Pular a pausa'}</button>` : ''}<button class="btn" data-act="ckReset">Zerar</button></div>
     ${CK.mode === 'flow' && CK.phase === 'foco' ? '<p class="small muted" id="flowHint" style="margin:0"></p>' : ''}
     <div class="row">${CK.mode === 'pomo' ? `<label class="f">Foco (min)<input type="number" min="5" max="180" value="${CK.foco}" data-ck="foco" style="width:90px"></label><label class="f">Pausa (min)<input type="number" min="1" max="60" value="${CK.pausa}" data-ck="pausa" style="width:90px"></label>` : CK.mode === 'timer' ? `<label class="f">Duração (min)<input type="number" min="1" max="600" value="${CK.tmin}" data-ck="tmin" style="width:100px"></label><span class="row" style="gap:6px;align-self:flex-end">${[25, 60, 120].map(m => `<button class="btn s" data-act="ckPreset" data-m="${m}">${m === 120 ? '2h (prova)' : m + ' min'}</button>`).join('')}</span>` : CK.mode === 'flow' ? `<label class="f">Pausa = foco ÷<input type="number" min="2" max="10" value="${CK.fdiv}" data-ck="fdiv" style="width:90px"></label>` : ''}</div>
+    <div class="row small" style="gap:8px"><button class="btn s" data-act="cktog" data-k="snd" aria-pressed="${CK.snd !== false}">${CK.snd !== false ? '🔔 Som ligado' : '🔕 Som desligado'}</button><button class="btn s" data-act="cktog" data-k="ntf" aria-pressed="${CK.ntf !== false}">${CK.ntf !== false ? 'Notificação ligada' : 'Notificação desligada'}</button><button class="btn s ghost" data-act="cktest">Testar aviso</button><span class="muted">Notificações: ${notifState()}. O tempo restante aparece no título da aba.</span></div>
   </div></div>
   <div class="panel"><h2>Hoje</h2><div class="kpis"><div class="kpi"><span>Estudado</span><b id="hjM">${fmtM(minOf(t))}</b></div><div class="kpi"><span>Meta</span><b>${fmtM(metaOf(t))}</b></div></div>
     <div class="bar"><i style="width:${metaOf(t) ? Math.min(100, minOf(t) / metaOf(t) * 100) : 0}%"></i></div>
@@ -781,7 +785,7 @@ function prevCard() {
 function dayItems(d) {
   const p = PLANMAP[d]; const st = S.pl[d] || {}; const out = [];
   if (p) p[2].forEach((x, i) => out.push({ k: String(i), t: x[0], a: x[1] || null, moved: st.moved && st.moved[i] }));
-  (st.extra || []).forEach((x, j) => out.push({ k: 'x' + j, t: x.t, a: x.a || null, from: x.src, moved: x.gone }));
+  (st.extra || []).forEach((x, j) => { if (!x.del) out.push({ k: 'x' + j, t: x.t, a: x.a || null, from: x.src, moved: x.gone, own: !!x.own }); });
   return out;
 }
 const isDone = (d, k) => !!((S.pl[d] || {}).done || {})[k];
@@ -920,7 +924,7 @@ function dataCard() {
 
 /* ---------- riscar alternativas, destacar enunciado e menu do botão direito ---------- */
 const mkOf = id => S.mk[id] || {};
-function mkSet(id, patch) { const o = Object.assign({}, mkOf(id), patch); if (!o.x && !o.key && !(o.hs || []).length && !(o.hx || []).length) { if (S.mk[id]) del('mk', id); return; } put('mk', id, o); }
+function mkSet(id, patch) { const o = Object.assign({}, mkOf(id), patch); if (!o.x && !o.key && !(o.tags || []).length && !(o.hs || []).length && !(o.hx || []).length) { if (S.mk[id]) del('mk', id); return; } put('mk', id, o); }
 function hlRender(text, rs) {
   if (!rs || !rs.length) return esc(text); let out = '', p = 0;
   rs.forEach(([a, b], i) => { if (a > p) out += esc(text.slice(p, a)); out += `<mark class="hl" data-hi="${i}">${esc(text.slice(a, b))}</mark>`; p = b; });
@@ -978,7 +982,7 @@ function ctxItems(t) {
   if (day) { const d = day.dataset.d; add('Abrir o dia', `data-act="pday" data-d="${d}"`); if (dayItems(d).some(x => !x.moved)) { add('Marcar todas como feitas', `data-ctx="dayall" data-d="${d}" data-v="1"`); add('Desmarcar todas', `data-ctx="dayall" data-d="${d}" data-v="0"`); } return I; }
   const task = t.closest('[data-act="sck"], li:has(> [data-act="ck"])');
   if (task) { const el = task.matches('li') ? task.querySelector('[data-act="ck"]') : task; const d = el.dataset.d, k = el.dataset.i; const it = dayItems(d).find(x => x.k === String(k)); if (!it) return I;
-    add(isDone(d, k) ? 'Desmarcar tarefa' : 'Concluir tarefa', `data-ctx="tdone" data-d="${d}" data-i="${k}"`); if (it.a) add('Abrir', `data-act="task" data-d="${d}" data-i="${k}"`); add('Adiar para o próximo dia de estudo', `data-ctx="tmove" data-d="${d}" data-i="${k}"`); return I; }
+    add(isDone(d, k) ? 'Desmarcar tarefa' : 'Concluir tarefa', `data-ctx="tdone" data-d="${d}" data-i="${k}"`); if (it.a) add('Abrir', `data-act="task" data-d="${d}" data-i="${k}"`); add('Adiar para o próximo dia de estudo', `data-ctx="tmove" data-d="${d}" data-i="${k}"`); if (it.own) { add('Editar tarefa', `data-act="ownedit" data-d="${d}" data-i="${k}"`); add('Apagar tarefa', `data-act="owndel" data-d="${d}" data-i="${k}"`, 'danger'); } return I; }
   const note = t.closest('article.panel'); const star = note && note.querySelector('[data-act="nimp"]');
   if (star && view === 'anotacoes') { const id = star.dataset.id; const n = S.notas[id]; add(n && n.imp ? 'Tirar ★ importante' : '★ Marcar como importante', `data-act="nimp" data-id="${esc(id)}"`); add('Editar', `data-ctx="nedit" data-id="${esc(id)}"`); add('Copiar texto', `data-ctx="ncopy" data-id="${esc(id)}"`); sep(); add('Apagar anotação', `data-ctx="ndel" data-id="${esc(id)}"`, 'danger'); return I; }
   const ex = t.closest('.exam'); const eb = ex && ex.querySelector('[data-act="popen"]');
@@ -1033,7 +1037,7 @@ document.addEventListener('click', e => {
   if (c === 'ndel') { const nid = b.dataset.id; const old = S.notas[nid]; del('notas', nid); render(); undoToast('Anotação apagada', () => { put('notas', nid, old); render(); }); return; }
   if (c === 'exbank') { Object.assign(F, { mk: false, nt: false, cur: null, area: '', ex: b.dataset.e, st: 'todas', q: '', page: 0, top: '' }); go('banco'); return; }
 });
-function undoToast(msg, fn) { const el = $('#toast'); el.innerHTML = `${esc(msg)} <button type="button" class="undo">Desfazer</button>`; el.classList.add('on'); el.querySelector('.undo').onclick = () => { fn(); el.classList.remove('on'); }; clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 5000); }
+function undoToast(msg, fn, ms = 5000) { const el = $('#toast'); el.innerHTML = `${esc(msg)} <button type="button" class="undo">Desfazer</button>`; el.classList.add('on'); el.querySelector('.undo').onclick = () => { fn(); el.classList.remove('on'); }; clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), ms); }
 
 /* ---------- qualidade de vida: atalhos, modo foco, confirmação, busca, imagens, letra, destaques, backup, app ---------- */
 const LS = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
@@ -1231,6 +1235,7 @@ function bqList() {
     if (F.st === 'certas' && s !== 'ok') return false;
     if (F.mk && !bqMark(q.id)) return false;
     if (F.nt && !bqNote(q.id)) return false;
+    if (F.tag && !tagsOf(q.id).includes(F.tag)) return false;
     if (term && !((q.x || '') + ' ' + q.s + ' ' + q.o.join(' ')).toLowerCase().includes(term)) return false;
     return true;
   });
@@ -1264,6 +1269,7 @@ function vBanco() {
         <div class="b-field"><label for="bf-top">Tema recorrente</label><select id="bf-top" data-bf="top"><option value="">Todos os temas</option>${topicIndex().map((t, i) => `<option value="${i}" ${String(i) === String(F.top) ? 'selected' : ''}>${esc(t.n)} (${t.ny} provas)</option>`).join('')}</select></div>
         <div class="b-field"><label for="bf-st">Situação</label><select id="bf-st" data-bf="st">${[['todas', 'Todas'], ['nao', 'Não respondidas'], ['erradas', 'Erradas'], ['certas', 'Acertadas']].map(([v, l]) => `<option value="${v}" ${v === F.st ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
         <div class="b-field"><label for="bf-q">Buscar no enunciado</label><input type="search" id="bf-q" data-bf="q" value="${esc(F.q || '')}" placeholder="Ex.: HELLP, rivaroxabana…"></div>
+        ${allTags().length || F.tag ? `<div class="b-field"><label for="bf-tag">Etiqueta</label><select id="bf-tag" data-bf="tag"><option value="">Todas</option>${allTags().map(([t, n]) => `<option value="${esc(t)}" ${t === F.tag ? 'selected' : ''}>${esc(t)} (${n})</option>`).join('')}</select></div>` : ''}
         <label class="b-check"><input type="checkbox" data-bf="mk" ${F.mk ? 'checked' : ''}> Só marcadas para revisar ★</label>
         <label class="b-check"><input type="checkbox" data-bf="nt" ${F.nt ? 'checked' : ''}> Só com anotações ✎</label>
         <div class="b-shuf"><label class="b-check"><input type="checkbox" data-bf="shq" ${F.shq ? 'checked' : ''}> Embaralhar questões</label><label class="b-check"><input type="checkbox" data-bf="sho" ${F.sho ? 'checked' : ''}> Embaralhar alternativas</label><button type="button" class="b-btn sm" data-b="reshuffle">Novo sorteio</button></div>
@@ -1311,6 +1317,7 @@ function bqCard(L, ci) {
   if (done && q.c) h += `<div class="b-src"><b>Fonte:</b> ${q.cb ? 'comentário escrito para esta plataforma, a partir do gabarito oficial da banca.' : 'comentário do material original da prova.'}</div>`;
   if (ov) h += `<div class="b-mykey"><b>Você alterou o gabarito.</b> Gabarito original: ${Dl(q.a)}.${ov.why ? ` Seu motivo: “${esc(ov.why)}”.` : ''} <button type="button" class="b-lnk" data-b="restore">Restaurar gabarito original</button></div>`;
   if (done && !anul && BQ.editKey === q.id) h += `<div class="b-keyedit"><span class="b-lbl">Escolha a alternativa que você considera correta</span><div class="b-kopts">${P.map((i, pos) => `<button type="button" class="b-kopt" aria-pressed="${BQ.ekSel === i}" data-b="kopt" data-k="${i}">${BL[pos]}</button>`).join('')}</div><div class="b-field"><label for="bkwhy">Motivo (opcional)</label><input type="text" id="bkwhy" placeholder="Ex.: o gabarito oficial está desatualizado" value="${esc((ov || {}).why || '')}"></div><div class="b-actions"><button type="button" class="b-btn primary" data-b="ksave" ${BQ.ekSel === null ? 'disabled' : ''}>Salvar gabarito</button><button type="button" class="b-btn" data-b="kcancel">Cancelar</button></div></div>`;
+  h += tagRow(q.id);
   h += `<div class="b-field"><label for="bqnote">Minhas anotações</label><textarea id="bqnote" rows="2" data-q="${q.id}" placeholder="Ex.: caí na pegadinha do potássio">${esc(bqNote(q.id))}</textarea></div>`;
   h += `<div class="b-actions"><button type="button" class="b-btn" data-b="prev" ${ci === 0 ? 'disabled' : ''}>← Anterior</button>`;
   if (!done) h += `<button type="button" class="b-btn primary" data-b="validate" ${BQ.pending === null ? 'disabled' : ''}>Validar</button>`;
@@ -1329,7 +1336,7 @@ function bqGo(i, scroll = true) { const L = BQ.list; if (!L.length) return; i = 
 function bqValidate() {
   const q = BQ.list[bqCurIdx(BQ.list)]; if (!q || BQ.pending === null) return; const Lo = 'ABCD'[BQ.pending]; BQ.pending = null;
   if (q.a === 'X') { put('resp', q.id, Object.assign({ n: 0, c: 0 }, S.resp[q.id] || {}, { a: Lo, ok: true, n: ((S.resp[q.id] || {}).n || 0) + 1, t: new Date().toISOString(), d: todayISO() })); }
-  else answerQ(q.id, Lo);
+  else answerUndoable(q.id, Lo);
   render();
 }
 function bqKeyFix(q) { const r0 = S.resp[q.id]; if (r0 && r0.a) put('resp', q.id, Object.assign({}, r0, { ok: r0.a === keyOf(q) })); }
@@ -1382,6 +1389,99 @@ document.addEventListener('keydown', e => {
 if (LS.get('suseme-bqfocus', false)) document.body.classList.add('bqfocus');
 addEventListener('hashchange', () => { if (location.hash !== '#banco') document.body.classList.remove('bqfocus'); else if (LS.get('suseme-bqfocus', false)) document.body.classList.add('bqfocus'); });
 
+/* ---------- desfazer resposta, deslizar, aviso do relógio, tarefas próprias, agenda .ics, etiquetas ---------- */
+function answerUndoable(id, L) {
+  const d = todayISO(); const snap = { resp: S.resp[id] ? JSON.parse(JSON.stringify(S.resp[id])) : null, rev: S.rev[id] ? JSON.parse(JSON.stringify(S.rev[id])) : null, dia: S.dia[d] ? JSON.parse(JSON.stringify(S.dia[d])) : null };
+  answerQ(id, L);
+  undoToast('Resposta registrada', () => {
+    for (const [col, key, v] of [['resp', id, snap.resp], ['rev', id, snap.rev], ['dia', d, snap.dia]]) { if (v) put(col, key, v); else if (S[col][key]) del(col, key); }
+    toast('Resposta desfeita'); render();
+  }, 6000);
+}
+/* deslizar para os lados no celular */
+let SW0 = null;
+document.addEventListener('touchstart', e => { const c = e.target.closest && e.target.closest('#bcard, body[data-view="simulado"] article.q'); if (!c || e.touches.length !== 1 || e.target.closest('textarea, input, select')) { SW0 = null; return; } SW0 = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() }; }, { passive: true });
+document.addEventListener('touchend', e => {
+  if (!SW0) return; const t = e.changedTouches[0]; const dx = t.clientX - SW0.x, dy = t.clientY - SW0.y, dt = Date.now() - SW0.t; SW0 = null;
+  if (Math.abs(dx) < 70 || Math.abs(dy) > 45 || dt > 700 || !getSelection().isCollapsed) return;
+  const d = dx < 0 ? 1 : -1;
+  if (view === 'banco') { bqGo(bqCurIdx(BQ.list) + d, false); window.scrollTo({ top: Math.min(scrollY, ($('#bcard')?.getBoundingClientRect().top || 0) + scrollY - 70), behavior: 'smooth' }); }
+  else if (SIM.active && view === 'simulado') { simLeave(); SIM.cur = Math.max(0, Math.min(SIM.active.qids.length - 1, SIM.cur + d)); render(); }
+}, { passive: true });
+/* som, notificação e título da aba */
+let AC = null;
+function ckBeep(kind) {
+  if (CK.snd === false) return;
+  try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); const notes = kind === 'pausa' ? [784, 988, 1175] : [1175, 988, 784];
+    notes.forEach((f, i) => { const o = AC.createOscillator(), g = AC.createGain(); o.type = 'sine'; o.frequency.value = f; const t0 = AC.currentTime + i * 0.22; g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.25, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.2); o.connect(g).connect(AC.destination); o.start(t0); o.stop(t0 + 0.21); }); } catch (e) {}
+}
+function ckNotify(msg) {
+  if (CK.ntf === false) return;
+  try { if ('Notification' in window && Notification.permission === 'granted' && document.visibilityState !== 'visible') new Notification('Preparatório SUSEME', { body: msg, icon: 'icon-192.png', tag: 'suseme-clock' }); } catch (e) {}
+}
+function ckAskNotify() { try { if (CK.ntf !== false && 'Notification' in window && Notification.permission === 'default' && window.top === window) Notification.requestPermission().catch(() => {}); } catch (e) {} }
+function ckAlarm(msg, kind) { ckBeep(kind); ckNotify(msg); }
+const BASE_TITLE = document.title;
+function ckTitle() { if (CK.run) { const ph = CK.mode === 'crono' ? 'Cronômetro' : CK.mode === 'timer' ? 'Timer' : CK.phase === 'pausa' ? 'Pausa' : 'Foco'; document.title = `${fmtClk(ckShown())} · ${ph} · SUSEME`; } else if (document.title !== BASE_TITLE) document.title = BASE_TITLE; }
+function notifState() { try { if (window.top !== window) return 'indisponível na versão do Claude'; if (!('Notification' in window)) return 'navegador sem suporte'; return { granted: 'permitidas', denied: 'bloqueadas no navegador', default: 'ainda não autorizadas' }[Notification.permission]; } catch (e) { return 'indisponível'; } }
+/* tarefas próprias no plano */
+function ownAdd(d, t) { t = (t || '').trim(); if (!t) return; const st = Object.assign({}, S.pl[d] || {}); st.extra = (st.extra || []).concat([{ t, own: true }]); put('pl', d, st); }
+function ownEdit(d, k, t) { const j = Number(k.slice(1)); const st = Object.assign({}, S.pl[d] || {}); st.extra = (st.extra || []).slice(); st.extra[j] = Object.assign({}, st.extra[j], { t }); put('pl', d, st); }
+function ownDel(d, k) { const j = Number(k.slice(1)); const st = Object.assign({}, S.pl[d] || {}); st.extra = (st.extra || []).slice(); const old = st.extra[j]; st.extra[j] = Object.assign({}, old, { del: true }); put('pl', d, st); render(); undoToast('Tarefa apagada', () => { const s2 = Object.assign({}, S.pl[d] || {}); s2.extra = (s2.extra || []).slice(); s2.extra[j] = Object.assign({}, s2.extra[j], { del: false }); put('pl', d, s2); render(); }); }
+let ownEditing = null;
+function ownBox(d) { return `<form class="row ownadd" data-own="${d}" style="gap:6px"><input type="text" placeholder="Adicionar tarefa sua: aula de anestesio, revisar resumo…" aria-label="Nova tarefa" style="flex:1 1 220px;min-width:0"><button class="btn" type="submit">Adicionar</button></form>`; }
+document.addEventListener('submit', e => {
+  const f = e.target.closest('form.ownadd'); if (f) { e.preventDefault(); const inp = f.querySelector('input'); if (!inp.value.trim()) return; ownAdd(f.dataset.own, inp.value); render(); setTimeout(() => document.querySelector(`form.ownadd[data-own="${f.dataset.own}"] input`)?.focus(), 0); return; }
+  const g = e.target.closest('form.ownedit'); if (g) { e.preventDefault(); const v = g.querySelector('input').value.trim(); if (v) ownEdit(g.dataset.d, g.dataset.k, v); ownEditing = null; render(); }
+});
+/* agenda .ics */
+function icsText() {
+  const pad2 = n => String(n).padStart(2, '0'); const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+  const escI = t => String(t).replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+  const fold = l => { const out = []; while (l.length > 74) { out.push(l.slice(0, 74)); l = ' ' + l.slice(74); } out.push(l); return out.join('\r\n'); };
+  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Preparatorio SUSEME//PT-BR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:Preparatório SUSEME', 'X-WR-TIMEZONE:America/Sao_Paulo'];
+  for (const p of PLAN) {
+    const d = p[0]; const f = faseOf(d, p[1]); const its = dayItems(d).filter(x => !x.moved);
+    const ymd = d.replace(/-/g, ''); const nx = addD(d, 1).replace(/-/g, '');
+    const title = f === 'prova' ? 'PROVA SUSEME (data estimada)' : f === 'folga' ? 'SUSEME: ' + p[1] : /^Simulado|Diagnóstico/.test(p[1]) ? 'SUSEME · ' + p[1] + ' (2h)' : 'SUSEME · ' + p[1];
+    const desc = (its.length ? its.map(x => '• ' + x.t).join('\n') : 'Descanso.') + (f !== 'folga' && f !== 'prova' ? `\nMeta: ${fmtM(metaOf(d))} de estudo.` : '') + '\nPlano completo no Preparatório SUSEME.';
+    L.push('BEGIN:VEVENT', `UID:suseme-${ymd}@preparatorio`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${ymd}`, `DTEND;VALUE=DATE:${nx}`, fold('SUMMARY:' + escI(title)), fold('DESCRIPTION:' + escI(desc)), 'TRANSP:TRANSPARENT');
+    if (f !== 'folga') L.push('BEGIN:VALARM', 'ACTION:DISPLAY', fold('DESCRIPTION:' + escI(title)), f === 'prova' ? 'TRIGGER:-PT18H' : 'TRIGGER:PT8H', 'END:VALARM');
+    if (f === 'prova') L.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Prova SUSEME em uma semana', 'TRIGGER:-P7D', 'END:VALARM');
+    L.push('END:VEVENT');
+  }
+  L.push('END:VCALENDAR'); return L.join('\r\n') + '\r\n';
+}
+async function doIcs() { if (await saveFile('cronograma-suseme.ics', icsText(), 'text/calendar')) { ICSHELP = true; render(); } }
+let ICSHELP = false;
+function icsCard() {
+  return `<section class="panel flat"><div class="row" style="justify-content:space-between"><span class="small"><b>Levar o cronograma para a agenda do celular.</b> Gera um arquivo com cada dia de estudo, os simulados e a prova, já com as suas tarefas próprias.</span><button class="btn" data-act="ics">Baixar para o Google Agenda (.ics)</button></div>
+  ${ICSHELP ? `<ol class="small" style="margin:0;padding-left:20px"><li>No computador, abra <b>calendar.google.com</b> › engrenagem › <b>Configurações</b>.</li><li>Em <b>Adicionar agenda › Criar nova agenda</b>, crie "SUSEME" (assim dá para apagar tudo de uma vez depois).</li><li>Em <b>Importar e exportar</b>, escolha o arquivo <b>cronograma-suseme.ics</b> e a agenda "SUSEME", e clique em <b>Importar</b>.</li><li>Para receber lembrete, abra as configurações da agenda "SUSEME" e defina uma <b>notificação padrão para eventos de dia inteiro</b> (ex.: no dia, às 8h). O Google ignora os lembretes que vêm dentro do arquivo; no iPhone (app Calendário) eles funcionam.</li><li>Se mudar o plano aqui, baixe de novo e importe: os eventos são atualizados, sem duplicar.</li></ol>` : ''}</section>`;
+}
+/* etiquetas nas questões */
+const tagsOf = id => (S.mk[id] || {}).tags || [];
+const allTags = () => { const c = {}; for (const m of Object.values(S.mk)) for (const t of (m && m.tags) || []) c[t] = (c[t] || 0) + 1; return Object.entries(c).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])); };
+const TAGSUG = ['decorar', 'véspera', 'dúvida com professor', 'pegadinha', 'rever teoria'];
+function tagAdd(id, t) { t = t.trim().toLowerCase().replace(/\s+/g, ' ').slice(0, 40); if (!t) return; const cur = tagsOf(id); if (cur.includes(t)) return; mkSet(id, { tags: cur.concat([t]) }); }
+function tagDel(id, t) { mkSet(id, { tags: tagsOf(id).filter(x => x !== t) }); }
+function tagRow(id) {
+  const cur = tagsOf(id); const sug = [...new Set(allTags().map(x => x[0]).concat(TAGSUG))].filter(t => !cur.includes(t)).slice(0, 8);
+  return `<div class="b-field"><span class="b-lbl">Etiquetas</span><div class="b-tags">${cur.map(t => `<span class="b-tag">${esc(t)}<button type="button" data-tagdel="${esc(t)}" data-q="${id}" aria-label="Tirar etiqueta ${esc(t)}">×</button></span>`).join('')}
+    <form class="b-tagform" data-q="${id}"><input type="text" list="tagsug" placeholder="+ etiqueta" aria-label="Nova etiqueta" maxlength="40"><datalist id="tagsug">${sug.map(t => `<option value="${esc(t)}">`).join('')}</datalist></form>
+    ${sug.slice(0, 4).map(t => `<button type="button" class="b-tagsug" data-tagadd="${esc(t)}" data-q="${id}">+ ${esc(t)}</button>`).join('')}</div></div>`;
+}
+document.addEventListener('submit', e => { const f = e.target.closest('form.b-tagform'); if (!f) return; e.preventDefault(); const v = f.querySelector('input').value; if (!v.trim()) return; tagAdd(f.dataset.q, v); render(); setTimeout(() => $('.b-tagform input')?.focus(), 0); });
+document.addEventListener('click', e => {
+  const a = e.target.closest && e.target.closest('[data-tagadd],[data-tagdel]'); if (a) { if (a.dataset.tagadd) tagAdd(a.dataset.q, a.dataset.tagadd); else tagDel(a.dataset.q, a.dataset.tagdel); render(); return; }
+  const b = e.target.closest && e.target.closest('[data-act]'); if (!b) return; const k = b.dataset.act;
+  if (k === 'ics') doIcs();
+  if (k === 'ownedit') { ownEditing = b.dataset.d + '|' + b.dataset.i; render(); setTimeout(() => $('form.ownedit input')?.focus(), 0); }
+  if (k === 'owndel') ownDel(b.dataset.d, b.dataset.i);
+  if (k === 'owncancel') { ownEditing = null; render(); }
+  if (k === 'cktog') { CK[b.dataset.k] = CK[b.dataset.k] === false; ckSave(); if (b.dataset.k === 'ntf' && CK.ntf) ckAskNotify(); if (b.dataset.k === 'snd' && CK.snd) ckBeep('foco'); render(); }
+  if (k === 'cktest') { ckBeep('pausa'); try { if ('Notification' in window && Notification.permission === 'granted') new Notification('Preparatório SUSEME', { body: 'Teste de aviso do relógio', icon: 'icon-192.png' }); else ckAskNotify(); } catch (e2) {} }
+});
+
 /* ---------- ações ---------- */
 function openTask(date, i) {
   const it = dayItems(date).find(x => x.k === String(i)); const a = it && it.a; if (!a) return;
@@ -1396,7 +1496,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const act = b.dataset.act, qid = b.dataset.q;
   if (act === 'ck' || act === 'tsub') return;
-  if (act === 'ans') { if (readOnly) return; if (confOn() && !b.dataset.ok && PEND[qid] !== b.dataset.l) { setPending(qid, b.dataset.l); return; } delete PEND[qid]; answerQ(qid, b.dataset.l); const card = $('#q-' + qid); if (card) card.outerHTML = qCard(Q[qid], { study: true }); return; }
+  if (act === 'ans') { if (readOnly) return; if (confOn() && !b.dataset.ok && PEND[qid] !== b.dataset.l) { setPending(qid, b.dataset.l); return; } delete PEND[qid]; answerUndoable(qid, b.dataset.l); const card = $('#q-' + qid); if (card) card.outerHTML = qCard(Q[qid], { study: true }); return; }
   if (act === 'reveal') { const card = $('#q-' + qid); if (card) card.outerHTML = qCard(Q[qid], { reveal: true }); return; }
   if (act === 'redo') { const card = $('#q-' + qid); if (card) card.outerHTML = qCard(Q[qid], { chosen: '' }); return; }
   if (act === 'flag') { const r = S.resp[qid] || {}; put('resp', qid, Object.assign({ n: 0, c: 0, ok: false, a: null, t: new Date().toISOString(), d: todayISO() }, r, { f: !r.f })); const card = $('#q-' + qid); if (card) card.outerHTML = qCard(Q[qid], { study: true }); return; }
