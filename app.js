@@ -17,53 +17,53 @@ function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { co
 /* ---------- dados ---------- */
 let D = null, Q = {}, EX = {}, AREAS = [];
 const SUBS = {
-  0: ['CF/88, arts. 194 a 200', 'Lei 8.080: princípios e diretrizes (art. 7º)', 'Lei 8.080: competências das esferas (arts. 15 a 19)', 'Lei 8.080: financiamento, gestão e telessaúde', 'Lei 8.142: conselhos, conferências e fundos', 'Plano Nacional de Saúde 2024–2027'],
-  1: ['SCA, IAM com supra e trombólise', 'Arritmias: TSV, FA, bradiarritmias e BAV', 'PCR e ACLS', 'IC e edema agudo de pulmão', 'Emergência hipertensiva e dissecção de aorta', 'Pericardite e tamponamento', 'Valvopatias e febre reumática', 'Endocardite infecciosa'],
-  2: ['Dengue, chikungunya, zika e febre amarela', 'Leptospirose e febre maculosa', 'Meningites e encefalites', 'HIV e infecções oportunistas', 'Tuberculose e hanseníase', 'Antibioticoterapia e germes', 'Influenza, COVID-19, Mpox e sarampo'],
-  3: ['HDA e HDB', 'Cirrose, PBE, encefalopatia e SHR', 'Pancreatite aguda', 'Colecistite e colangite', 'Abdome agudo e apendicite', 'Hepatites e insuficiência hepática', 'DII, diarreias e colite'],
-  4: ['Asma e DPOC exacerbados', 'Pneumonia comunitária e hospitalar', 'Tromboembolismo pulmonar', 'Derrame pleural', 'Insuficiência respiratória, SDRA e VM'],
-  5: ['AVC isquêmico e trombólise', 'AVC hemorrágico e HSA', 'Estado de mal epiléptico', 'Cefaleias e sinais de alarme', 'Guillain-Barré e miastenia', 'Morte encefálica', 'Wernicke, delirium e coma'],
-  6: ['ATLS e via aérea', 'Trauma torácico', 'TCE e Glasgow', 'Choque hemorrágico', 'Queimaduras', 'Trauma raquimedular', 'Ortopedia: fraturas, síndrome compartimental, embolia gordurosa'],
-  7: ['Anemias', 'Anemia falciforme', 'Transfusão e reações', 'Coagulopatias e von Willebrand', 'TIH, PTT e SHU', 'Anticoagulação e TVP'],
-  8: ['CAD e estado hiperosmolar', 'Hipoglicemia', 'Crise tireotóxica e mixedema', 'Insuficiência adrenal', 'Feocromocitoma', 'Diabetes insipidus e SIADH'],
-  9: ['Pré-eclâmpsia, eclâmpsia, HELLP e MgSO₄', 'Hemorragias da 1ª metade (aborto, ectópica, mola)', 'Hemorragias da 2ª metade (placenta prévia, DPP)', 'Parto, fórcipe e cesárea', 'Puerpério: HPP, mastite, infecção', 'Fármacos e doenças na gestação'],
-  10: ['Potássio', 'Sódio', 'Cálcio e magnésio', 'Gasometria e ânion gap'],
-  11: ['IRA: pré-renal × NTA', 'Indicações de diálise', 'Rabdomiólise e nefrotoxicidade', 'Síndromes nefrótica e nefrítica'],
-  12: ['Febre e infecções na criança', 'Diarreia e desidratação', 'Asma e bronquiolite', 'Doenças exantemáticas', 'Trauma, ortopedia e maus-tratos'],
-  13: ['Cocaína e simpatomiméticos', 'Organofosforados', 'Paracetamol, tricíclicos e betabloqueadores', 'Cianeto e monóxido de carbono', 'Animais peçonhentos', 'Afogamento e acidentes'],
-  14: ['Sepse e choque séptico', 'Tipos de choque', 'Anafilaxia', 'Sedação, analgesia e delirium'],
+  0: ['CF/88, arts. 194 a 200', 'Lei 8.080: princípios e diretrizes (art. 7º)', 'Lei 8.080: competências das esferas (arts. 15 a 19)', 'Lei 8.080: financiamento, gestão e telessaúde', 'Lei 8.142: conselhos, conferências e fundos', 'Plano Nacional de Saúde 2024–2027', 'Epidemiologia: indicadores de saúde e estudos epidemiológicos', 'Testes diagnósticos: sensibilidade, especificidade e valores preditivos', 'Declaração de óbito e medidas de saúde coletiva'],
+  1: ['SCA, IAM com supra e trombólise', 'Choque cardiogênico e drogas vasoativas', 'Arritmias: TSV, FA, bradiarritmias e BAV', 'PCR e ACLS', 'IC e edema agudo de pulmão', 'Emergência hipertensiva e encefalopatia hipertensiva', 'Síndrome aórtica aguda: dissecção', 'Pericardite e tamponamento', 'Valvopatias e febre reumática', 'Endocardite infecciosa'],
+  2: ['Dengue, chikungunya, zika e febre amarela', 'Leptospirose, febre maculosa e febre tifoide', 'Malária e doença de Chagas', 'Meningites e encefalites', 'HIV e infecções oportunistas', 'Tuberculose e hanseníase', 'Antibióticos: bactericida × bacteriostático e germes', 'Influenza, COVID-19, herpes e Mpox', 'Exantemáticas, coqueluche, difteria e poliomielite', 'Parasitoses e pediculose'],
+  3: ['HDA e HDB', 'Úlcera péptica e H. pylori', 'Cirrose, PBE e análise do líquido ascítico', 'Encefalopatia hepática e síndrome hepatorrenal', 'Insuficiência hepática e hepatites virais', 'Pancreatite aguda', 'Colecistite, colangite e vias biliares', 'Abdome agudo e obstrução intestinal', 'DII (Crohn × RCU), diarreias e colite pseudomembranosa'],
+  4: ['Asma e DPOC exacerbados', 'Pneumonias comunitária, atípica e hospitalar', 'Tromboembolismo pulmonar e TVP', 'Derrame pleural e análise do líquido', 'Doença pulmonar intersticial', 'Insuficiência respiratória, VM e SDRA'],
+  5: ['AVC isquêmico e trombólise', 'AVC hemorrágico e HSA', 'Hipertensão intracraniana', 'Estado de mal epiléptico', 'Cefaleias e sinais de alarme', 'Guillain-Barré e miastenia gravis', 'Morte encefálica e coma', 'Wernicke e delirium'],
+  6: ['ATLS, ABCDE e via aérea', 'Trauma torácico', 'Trauma abdominal e síndrome compartimental abdominal', 'TCE e Glasgow', 'Choque hemorrágico', 'Queimaduras e afogamento', 'Trauma raquimedular e patologias da coluna', 'Fraturas exposta e patológica, síndrome compartimental muscular, embolia gordurosa', 'Lombalgia, joelho, túnel do carpo e lesões musculares'],
+  7: ['Anemias ferropriva, megaloblástica, sideroblástica, talassemia e de doença crônica', 'Anemia falciforme', 'Transfusão e reações', 'Coagulopatias e von Willebrand', 'TIH, PTT e SHU', 'Anticoagulação'],
+  8: ['CAD e estado hiperosmolar', 'Hipoglicemia', 'Crise tireotóxica e coma mixedematoso', 'Insuficiência adrenal e síndrome de Cushing', 'Feocromocitoma', 'Diabetes insipidus e SIADH', 'Nutrição enteral e parenteral'],
+  9: ['Pré-eclâmpsia, eclâmpsia, HELLP e MgSO₄', 'Hemorragias da 1ª metade (aborto, ectópica, mola)', 'Hemorragias da 2ª metade (placenta prévia, DPP)', 'Parto, indicações de cesárea e fórcipe', 'Crescimento fetal e CIUR', 'Puerpério: HPP, mastite, infecção', 'Fármacos e doenças na gestação'],
+  10: ['Potássio', 'Sódio', 'Cálcio (hipercalcemia) e magnésio', 'Gasometria e ânion gap'],
+  11: ['IRA: pré-renal × NTA × nefrite intersticial', 'Doença renal crônica e indicações de diálise', 'Rabdomiólise e nefrotoxicidade', 'Síndromes nefrótica e nefrítica', 'Infecção urinária e pielonefrite'],
+  12: ['Febre, IVAS e infecções na criança', 'Bronquiolite e asma', 'Diarreia e hidratação', 'Doenças exantemáticas e Kawasaki', 'Trauma, ortopedia e maus-tratos'],
+  13: ['BZD e opioides (flumazenil, naloxona)', 'Cocaína e simpatomiméticos', 'Organofosforados, carbamatos e anticolinérgicos (atropina)', 'Paracetamol, tricíclicos e betabloqueadores', 'Cianeto, monóxido de carbono e metemoglobinemia', 'Animais peçonhentos', 'Afogamento e acidentes'],
+  14: ['Sepse e choque séptico', 'Tipos de choque e drogas vasoativas', 'Anafilaxia e urticária', 'Sedação, analgesia e delirium'],
   15: ['Calendário vacinal', 'Profilaxia de tétano e raiva', 'Notificação compulsória', 'PEP e acidente biológico'],
-  16: ['Lúpus, vasculites e artrites'], 17: ['Emergências oncológicas'], 18: ['Vulvovaginites e cervicites'], 19: ['Pele e anexos']
+  16: ['Febre reumática', 'Lúpus e síndrome do anticorpo antifosfolípide', 'Gota e artrite séptica', 'Vasculites', 'Hipertermia maligna'], 17: ['Lise tumoral', 'Hipercalcemia da malignidade', 'Síndrome de veia cava superior', 'Neutropenia febril e compressão medular'], 18: ['Vaginose, candidíase e tricomoníase', 'Herpes genital e cervicites'], 19: ['Eritrodermia e psoríase', 'Púrpura fulminante', 'Urticária e angioedema']
 };
 /* Plano de estudos: [data, título, tarefas]; tarefa = [texto, ação] ; ação: b=área, n=qtd | p=prova | sus | rev | fraco | mix */
 const PLAN = [
  ['2026-12-09','Diagnóstico: Prova 2024', [['Prova 2024 completa, 2h cronometradas', {p:'2024'}], ['Corrigir e anotar os temas que errou']]],
  ['2026-12-10','SUS I: CF/88 e Lei 8.080', [['Revisar os erros da Prova 2024', {rev:1}], ['Ler CF/88, arts. 194 a 200, e Lei 8.080: arts. 2º a 7º e 15 a 19 (1h30)'], ['15 questões de SUS', {b:0,n:15}], ['Prazo estimado: inscrições abrem (confirmar no edital 2027)']]],
- ['2026-12-11','Cardiologia I', [['Teoria: SCA, IAM com supra, trombólise, arritmias, PCR e ACLS (2h)'], ['30 questões de Cardiologia', {b:1,n:30}]]],
+ ['2026-12-11','Cardiologia I', [['Teoria: SCA, IAM com supra, trombólise, choque cardiogênico e drogas vasoativas, arritmias, PCR e ACLS (2h30)'], ['30 questões de Cardiologia', {b:1,n:30}]]],
  ['2026-12-12','Simulado: Prova 2023', [['Prova 2023 completa, 2h cronometradas', {p:'2023'}], ['Corrigir e anotar os temas que errou']]],
- ['2026-12-13','Cardiologia II', [['Revisar os erros da Prova 2023', {rev:1}], ['Teoria: IC, EAP, emergência hipertensiva, dissecção, tamponamento, endocardite (1h30)'], ['25 questões de Cardiologia', {b:1,n:25}]]],
- ['2026-12-14','Infectologia I', [['Teoria: arboviroses, leptospirose, febre maculosa, meningites (1h30)'], ['25 questões de Infectologia', {b:2,n:25}], ['Prazo estimado: último dia de inscrição (confirmar)']]],
- ['2026-12-15','Infecto II + Vigilância', [['Teoria: HIV, tuberculose, antibióticos, influenza, vacinas, tétano, raiva, PEP (1h30)'], ['20 questões de Infectologia', {b:2,n:20}], ['15 questões de Vigilância e imunização', {b:15,n:15}]]],
- ['2026-12-16','SUS II: Lei 8.142 e PNS', [['Ler Lei 8.142, financiamento da Lei 8.080 e resumo do PNS 2024–2027 (1h30)'], ['20 questões de SUS', {b:0,n:20}]]],
- ['2026-12-17','Gastroenterologia', [['Teoria: HDA, HDB, cirrose, PBE, pancreatite, vias biliares, abdome agudo (2h)'], ['30 questões de Gastro', {b:3,n:30}]]],
- ['2026-12-18','Pneumologia', [['Teoria: asma, DPOC, pneumonia, TEP, derrame, VM (2h)'], ['30 questões de Pneumologia', {b:4,n:30}]]],
+ ['2026-12-13','Cardiologia II', [['Revisar os erros da Prova 2023', {rev:1}], ['Teoria: IC, EAP, emergência e encefalopatia hipertensivas, dissecção de aorta, pericardite e tamponamento, endocardite (1h30)'], ['Teoria: valvopatias e febre reumática (45 min)'], ['25 questões de Cardiologia', {b:1,n:25}]]],
+ ['2026-12-14','Infectologia I', [['Teoria: dengue, zika, chikungunya, febre amarela, leptospirose, febre maculosa, febre tifoide, malária, Chagas, meningites e encefalites (2h)'], ['25 questões de Infectologia', {b:2,n:25}], ['Prazo estimado: último dia de inscrição (confirmar)']]],
+ ['2026-12-15','Infecto II + Vigilância', [['Teoria: HIV, tuberculose, hanseníase, antibióticos (bactericida × bacteriostático), influenza, herpes (1h30)'], ['Teoria: exantemáticas (sarampo, rubéola, varicela), coqueluche, difteria, tétano, poliomielite, raiva, pediculose, vacinas e PEP (1h)'], ['20 questões de Infectologia', {b:2,n:20}], ['15 questões de Vigilância e imunização', {b:15,n:15}]]],
+ ['2026-12-16','SUS II + Epidemiologia', [['Ler Lei 8.142, financiamento da Lei 8.080 e resumo do PNS 2024–2027 (1h30)'], ['Epidemiologia: indicadores de saúde, tipos de estudo, sensibilidade, especificidade, valores preditivos e declaração de óbito (45 min)'], ['20 questões de SUS', {b:0,n:20}]]],
+ ['2026-12-17','Gastroenterologia', [['Teoria: HDA, HDB, úlcera péptica e H. pylori, cirrose, PBE e líquido ascítico, encefalopatia, síndrome hepatorrenal, insuficiência hepática, hepatites virais (2h)'], ['Teoria: pancreatite, vias biliares, DII (Crohn × RCU), diarreias e colite pseudomembranosa (1h)'], ['30 questões de Gastro', {b:3,n:30}]]],
+ ['2026-12-18','Pneumologia', [['Teoria: asma, DPOC, pneumonias comunitária, atípica e hospitalar, TEP e TVP, derrame pleural e análise do líquido, doença intersticial, insuficiência respiratória, VM e SDRA (2h30)'], ['30 questões de Pneumologia', {b:4,n:30}]]],
  ['2026-12-19','Simulado: Prova 2022', [['Prova 2022 completa, 2h cronometradas', {p:'2022'}], ['Corrigir e anotar os temas que errou']]],
- ['2026-12-20','Neurologia', [['Revisar os erros da Prova 2022', {rev:1}], ['Teoria: AVC, trombólise, HSA, estado de mal, Guillain-Barré, morte encefálica (2h)'], ['30 questões de Neurologia', {b:5,n:30}]]],
- ['2026-12-21','Trauma', [['Teoria: ATLS, via aérea, trauma torácico, TCE, choque, queimaduras, ortopedia (2h)'], ['30 questões de Trauma', {b:6,n:30}]]],
- ['2026-12-22','Endocrinologia', [['Teoria: CAD, EHH, tireoide, adrenal, feocromocitoma, DI (1h30)'], ['30 questões de Endocrinologia', {b:8,n:30}]]],
- ['2026-12-23','Eletrólitos e ácido-base', [['Teoria: K, Na, Ca, gasometria e ânion gap (1h30)'], ['30 questões de Hidroeletrolítico', {b:10,n:30}]]],
+ ['2026-12-20','Neurologia', [['Revisar os erros da Prova 2022', {rev:1}], ['Teoria: AVC isquêmico e hemorrágico, trombólise, HSA, hipertensão intracraniana, estado de mal, cefaleias (2h)'], ['Teoria: Guillain-Barré, miastenia, morte encefálica e coma, Wernicke e delirium (1h)'], ['30 questões de Neurologia', {b:5,n:30}]]],
+ ['2026-12-21','Trauma + Ortopedia', [['Teoria: ATLS e ABCDE, via aérea, trauma torácico e abdominal, TCE, choque hemorrágico, síndrome compartimental abdominal e muscular, queimaduras, afogamento, abdome agudo e obstrução intestinal (2h)'], ['Ortopedia: fratura exposta e patológica, lombalgia, coluna, joelho, túnel do carpo, lesões musculares (45 min)'], ['30 questões de Trauma e Ortopedia', {b:6,n:30}]]],
+ ['2026-12-22','Endocrinologia', [['Teoria: CAD, EHH, hipoglicemia, crise tireotóxica, coma mixedematoso, insuficiência adrenal, síndrome de Cushing, feocromocitoma, DI e SIADH (1h45)'], ['Nutrição enteral e parenteral (30 min)'], ['30 questões de Endocrinologia', {b:8,n:30}]]],
+ ['2026-12-23','Eletrólitos e ácido-base', [['Teoria: potássio, sódio, cálcio (hipercalcemia) e magnésio, gasometria e ânion gap (1h30)'], ['30 questões de Hidroeletrolítico', {b:10,n:30}]]],
  ['2026-12-24','Leve: anotações', [['Reler suas anotações da semana (1h)', {notas:1}]]],
  ['2026-12-25','Folga (Natal)', []],
  ['2026-12-26','Simulado: Prova 2021', [['Prova 2021 completa, 2h cronometradas', {p:'2021'}], ['Corrigir e anotar os temas que errou']]],
- ['2026-12-27','Nefrologia', [['Revisar os erros da Prova 2021', {rev:1}], ['Teoria: IRA, diálise, rabdomiólise, síndromes glomerulares (1h30)'], ['30 questões de Nefrologia', {b:11,n:30}]]],
- ['2026-12-28','Hematologia', [['Teoria: anemias, falciforme, transfusão, coagulação, TIH, PTT (1h30)'], ['30 questões de Hematologia', {b:7,n:30}]]],
- ['2026-12-29','Obstetrícia + Gineco', [['Teoria: síndromes hipertensivas, HELLP, MgSO₄, hemorragias, parto, puerpério, cervicites (2h)'], ['30 questões de Obstetrícia', {b:9,n:30}], ['6 questões de Ginecologia', {b:18,n:6}]]],
- ['2026-12-30','Toxicologia', [['Teoria: cocaína, organofosforados, paracetamol, tricíclicos, cianeto, animais peçonhentos (1h30)'], ['30 questões de Toxicologia', {b:13,n:30}]]],
+ ['2026-12-27','Nefrologia', [['Revisar os erros da Prova 2021', {rev:1}], ['Teoria: IRA (pré-renal × NTA × nefrite intersticial), doença renal crônica, indicações de diálise, rabdomiólise, síndromes nefrótica e nefrítica, infecção urinária e pielonefrite (2h)'], ['30 questões de Nefrologia', {b:11,n:30}]]],
+ ['2026-12-28','Hematologia', [['Teoria: anemias ferropriva, megaloblástica, sideroblástica, talassemia, de doença crônica e falciforme (1h)'], ['Teoria: terapia transfusional, distúrbios da coagulação, TIH, PTT e SHU (1h)'], ['30 questões de Hematologia', {b:7,n:30}]]],
+ ['2026-12-29','Obstetrícia + Gineco', [['Teoria: pré-eclâmpsia, eclâmpsia, HELLP e MgSO₄, hemorragias do 1º e do 3º trimestre, indicações de cesárea e fórcipe, crescimento fetal e CIUR, puerpério (2h)'], ['Gineco: vaginose, candidíase, herpes genital e cervicites (30 min)'], ['30 questões de Obstetrícia', {b:9,n:30}], ['6 questões de Ginecologia', {b:18,n:6}]]],
+ ['2026-12-30','Toxicologia', [['Teoria: BZD e flumazenil, opioides e naloxona, cocaína, organofosforados e carbamatos, atropina, paracetamol, tricíclicos, betabloqueadores, cianeto, metemoglobinemia, animais peçonhentos (2h)'], ['30 questões de Toxicologia', {b:13,n:30}]]],
  ['2026-12-31','Leve: anotações', [['Reler suas anotações (1h)', {notas:1}]]],
  ['2027-01-01','Folga (Ano-Novo)', []],
  ['2027-01-02','Simulado: Prova 2020', [['Prova 2020 completa, 2h cronometradas', {p:'2020'}], ['Corrigir e anotar os temas que errou']]],
- ['2027-01-03','Pediatria + Choque e sepse', [['Revisar os erros da Prova 2020', {rev:1}], ['Teoria: urgências pediátricas, sepse, tipos de choque, anafilaxia (1h30)'], ['20 questões de Pediatria', {b:12,n:20}], ['20 questões de Choque e sepse', {b:14,n:20}]]],
- ['2027-01-04','Temas menores + SUS', [['Teoria: emergências oncológicas, vasculites, impetigo (1h)'], ['Questões de Oncologia e Reumatologia', {b:17,n:10}], ['20 questões de SUS', {b:0,n:20}]]],
+ ['2027-01-03','Pediatria + Choque e sepse', [['Revisar os erros da Prova 2020', {rev:1}], ['Teoria: IVAS, bronquiolite, hidratação pediátrica, doença de Kawasaki, calendário vacinal (1h)'], ['Teoria: sepse, tipos de choque, anafilaxia e urticária (45 min)'], ['20 questões de Pediatria', {b:12,n:20}], ['20 questões de Choque e sepse', {b:14,n:20}]]],
+ ['2027-01-04','Temas menores + SUS', [['Reumato: febre reumática, lúpus, SAF, gota, artrite séptica e hipertermia maligna (1h)'], ['Oncologia: lise tumoral, hipercalcemia, síndrome de veia cava superior (30 min)'], ['Dermato: eritrodermia, psoríase, púrpura fulminante e urticária (30 min)'], ['12 questões de Reumatologia', {b:16,n:12}], ['10 questões de Oncologia', {b:17,n:10}], ['20 questões de SUS', {b:0,n:20}]]],
  ['2027-01-05','Ponto fraco nº 1', [['Treinar a área com pior desempenho', {fraco:0}], ['Reler a teoria dessa área (1h)']]],
  ['2027-01-06','Ponto fraco nº 2', [['Treinar a 2ª área com pior desempenho', {fraco:1}], ['Reler a teoria dessa área (1h)']]],
  ['2027-01-07','Ponto fraco nº 3', [['Treinar a 3ª área com pior desempenho', {fraco:2}], ['Reler a teoria dessa área (1h)']]],
@@ -1496,8 +1496,12 @@ async function gh(path, opts = {}) {
   return r.status === 204 ? null : r.json();
 }
 function syncPayload() { const data = {}; for (const col of COLS) data[col] = S[col]; return JSON.stringify({ app: 'suseme', v: 1, at: Date.now(), ts: STS, data }); }
+async function syncFindAll() {
+  const out = []; for (let page = 1; page <= 5; page++) { const L = await gh(`/gists?per_page=100&page=${page}`); L.filter(x => x.files && x.files[SYNCFILE]).forEach(x => out.push(x)); if (L.length < 100) break; }
+  return out.sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || ''))).map(x => x.id);
+}
 async function syncFind() {
-  for (let page = 1; page <= 5; page++) { const L = await gh(`/gists?per_page=100&page=${page}`); const g = L.find(x => x.files && x.files[SYNCFILE]); if (g) return g.id; if (L.length < 100) break; }
+  const ids = await syncFindAll(); if (ids.length) return ids[0];
   const g = await gh('/gists', { method: 'POST', body: JSON.stringify({ description: SYNCDESC, public: false, files: { [SYNCFILE]: { content: syncPayload() } } }) }); return g.id;
 }
 async function syncRead() {
@@ -1522,8 +1526,13 @@ async function syncNow(manual) {
   SYNCST.busy = true; SYNCST.msg = 'Sincronizando…'; syncPaint();
   try {
     if (!SYNC.gist) { SYNC.gist = await syncFind(); LS.set('suseme-sync', SYNC); }
+    let changedOther = false;
+    if (manual || !SYNC.chk || Date.now() - SYNC.chk > 600000) { // confere se há mais de um arquivo (aparelhos conectados ao mesmo tempo) e junta tudo no mais antigo
+      const ids = await syncFindAll(); SYNC.chk = Date.now();
+      if (ids.length) { for (const other of ids.slice(1).concat(ids[0] !== SYNC.gist ? [SYNC.gist] : [])) { if (other === ids[0]) continue; const keep = SYNC.gist; SYNC.gist = other; try { const o = await syncRead(); if (syncMerge(o).changed) changedOther = true; } catch (e) {} SYNC.gist = keep; } SYNC.gist = ids[0]; LS.set('suseme-sync', SYNC); }
+    }
     let rem = null; try { rem = await syncRead(); } catch (e) { if (e.status === 404) { SYNC.gist = await syncFind(); LS.set('suseme-sync', SYNC); rem = await syncRead(); } else throw e; }
-    const { changed, pushNeeded } = syncMerge(rem);
+    const mr = syncMerge(rem); const changed = mr.changed || changedOther; const pushNeeded = mr.pushNeeded || changedOther;
     if (pushNeeded) await gh('/gists/' + SYNC.gist, { method: 'PATCH', body: JSON.stringify({ files: { [SYNCFILE]: { content: syncPayload() } } }) });
     SYNC.last = Date.now(); SYNC.err = null; LS.set('suseme-sync', SYNC); SYNCST.msg = '';
     if (changed) { render(); if (manual) toast('Dados de outro aparelho recebidos'); } else if (manual) toast('Tudo sincronizado');
@@ -1532,7 +1541,7 @@ async function syncNow(manual) {
     LS.set('suseme-sync', SYNC); SYNCST.msg = ''; if (manual) toast(SYNC.err);
   } finally { SYNCST.busy = false; syncPaint(); if (SYNCST.again) { SYNCST.again = false; syncSoon(1500); } }
 }
-function syncSoon(ms = 8000) { if (!SYNC || !SYNC.token || !syncOK()) return; clearTimeout(SYNCST.timer); SYNCST.timer = setTimeout(() => syncNow(), ms); }
+function syncSoon(ms = 3000) { if (!SYNC || !SYNC.token || !syncOK()) return; clearTimeout(SYNCST.timer); SYNCST.timer = setTimeout(() => syncNow(), ms); }
 function syncLabel() {
   if (!SYNC || !SYNC.token || !syncOK()) return null; if (SYNCST.msg) return SYNCST.msg; if (SYNC.err) return '⚠ Sincronização com erro';
   if (!SYNC.last) return 'Sincronização ligada'; const d = new Date(SYNC.last); return `Sincronizado às ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -1546,14 +1555,15 @@ async function syncConnect(token) {
 function syncDisconnect() { SYNC = null; try { localStorage.removeItem('suseme-sync'); } catch (e) {} toast('Sincronização desligada neste aparelho. Seus dados continuam aqui.'); render(); }
 function syncCard() {
   if (mode === 'db' || window.top !== window) return `<section class="panel"><h2>Sincronizar celular e computador</h2><p class="muted small" style="margin:0">Na versão do Claude o progresso já fica salvo na sua conta. A sincronização entre aparelhos é para o site do GitHub (iam-felps.github.io/projeto-suseme).</p></section>`;
-  if (SYNC && SYNC.token) return `<section class="panel"><h2>Sincronizar celular e computador</h2><p class="small" style="margin:0" id="syncState">${syncStateHTML()}</p><p class="muted small" style="margin:0;max-width:72ch">Seu progresso vai para um arquivo secreto na sua conta do GitHub e volta para os outros aparelhos conectados. Sincroniza ao abrir o site, alguns segundos depois de cada mudança e a cada 2 minutos.</p><div class="row"><button class="btn pri" data-act="syncnow">Sincronizar agora</button><button class="btn ghost" data-act="syncoff">Desligar neste aparelho</button></div></section>`;
+  if (SYNC && SYNC.token) return `<section class="panel"><h2>Sincronizar celular e computador</h2><p class="small" style="margin:0" id="syncState">${syncStateHTML()}</p><p class="muted small" style="margin:0;max-width:72ch">Seu progresso vai para um arquivo secreto na sua conta do GitHub e volta para os outros aparelhos conectados. Sincroniza ao abrir o site, ao voltar para ele, uns 3 segundos depois de cada mudança e a cada 30 segundos.${SYNC.gist ? ` Arquivo: …${esc(String(SYNC.gist).slice(-6))} (deve ser igual em todos os aparelhos).` : ''}</p><div class="row"><button class="btn pri" data-act="syncnow">Sincronizar agora</button><button class="btn ghost" data-act="syncoff">Desligar neste aparelho</button></div></section>`;
   return `<section class="panel"><h2>Sincronizar celular e computador</h2><p class="muted small" style="margin:0;max-width:72ch">Cole aqui um token do GitHub com permissão só de <b>Gists</b>. Faça o mesmo em cada aparelho, com o mesmo token. O token fica guardado apenas neste navegador.</p>
     <form class="row" id="syncForm" style="gap:6px"><input type="password" id="syncTok" autocomplete="off" placeholder="github_pat_…" aria-label="Token do GitHub" style="flex:1 1 260px;min-width:0;font:inherit;padding:9px 11px;border-radius:10px;border:1px solid var(--rule);background:var(--paper);color:var(--ink)"><button class="btn pri" type="submit">Conectar</button></form></section>`;
 }
 document.addEventListener('submit', e => { if (e.target.id === 'syncForm') { e.preventDefault(); syncConnect($('#syncTok').value); } });
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-act]'); if (!b) return; if (b.dataset.act === 'syncnow') syncNow(true); if (b.dataset.act === 'syncoff') syncDisconnect(); });
 document.addEventListener('visibilitychange', () => { if (!SYNC || !SYNC.token) return; if (document.visibilityState === 'visible') syncSoon(500); else syncNow(); });
-setInterval(() => { if (document.visibilityState === 'visible') syncNow(); }, 120000);
+setInterval(() => { if (document.visibilityState === 'visible') syncNow(); }, 30000);
+addEventListener('focus', () => syncSoon(300));
 addEventListener('online', () => syncSoon(1000));
 
 /* ---------- ações ---------- */
