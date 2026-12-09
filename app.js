@@ -82,7 +82,7 @@ const PLANMAP = Object.fromEntries(PLAN.map(p => [p[0], p]));
 const faseOf = (date, title) => title === 'PROVA' ? 'prova' : /^Folga/.test(title) ? 'folga' : /^Leve/.test(title) ? 'leve' : 'intensa';
 
 /* ---------- armazenamento ---------- */
-const S = { resp: {}, notas: {}, sims: {}, pl: {}, dia: {}, cfg: {}, temas: {}, tempo: {}, qlog: {}, rel: {}, rev: {}, cards: {}, prev: {} };
+const S = { resp: {}, notas: {}, sims: {}, pl: {}, dia: {}, cfg: {}, mk: {}, temas: {}, tempo: {}, qlog: {}, rel: {}, rev: {}, cards: {}, prev: {} };
 const COLS = Object.keys(S);
 let db = null, base = null, mode = 'local', readOnly = false;
 function loadLocal() { try { const s = JSON.parse(localStorage.getItem('suseme-v1') || 'null'); if (s) for (const k of COLS) Object.assign(S[k], s[k] || {}); } catch (e) {} }
@@ -178,14 +178,14 @@ function qCard(q, opts = {}) {
   const shown = opts.reveal || (r && opts.study);
   const chosen = opts.chosen != null ? opts.chosen : (r ? r.a : null);
   const anul = q.a === 'X';
-  const note = S.notas['q_' + q.id];
+  const note = S.notas['q_' + q.id]; const mk = mkOf(q.id);
   const optsHtml = q.o.map((o, i) => {
     const L = 'ABCD'[i];
     let cls = '';
     if (shown && !anul) { if (L === q.a) cls = 'right'; else if (L === chosen) cls = 'wrong'; }
     else if (chosen === L) cls = 'sel';
     const dis = (shown || opts.lock) ? ' disabled' : '';
-    return `<li><button type="button" class="opt ${cls}" data-act="${opts.sim ? 'simans' : 'ans'}" data-q="${q.id}" data-l="${L}"${dis}><span class="bub">${L}</span><span>${esc(o)}</span></button></li>`;
+    return `<li><button type="button" class="opt ${cls}${(mk.x || '').includes(L) ? ' risc' : ''}" data-act="${opts.sim ? 'simans' : 'ans'}" data-q="${q.id}" data-l="${L}"${dis}><span class="bub">${L}</span><span>${esc(o)}</span></button></li>`;
   }).join('');
   let res = '';
   if (shown) {
@@ -205,9 +205,9 @@ function qCard(q, opts = {}) {
   <div class="note-box" id="nb-${q.id}" ${note && note.text ? '' : 'hidden'}>${note && note.text ? `<div class="qx"><span class="tag">Sua anotação</span>${esc(note.text)}</div>` : ''}</div>`;
   return `<article class="q" id="q-${q.id}">
     <div class="qh"><b>${esc(examLabel(q.e))} · questão ${q.n}</b><span class="chip pen">${esc(AREAS[q.ar])}</span>${anul ? '<span class="chip warn">Anulada</span>' : ''}${r && !opts.sim ? (r.ok ? '<span class="chip ok">Acertou</span>' : '<span class="chip bad">Errou</span>') : ''}</div>
-    ${q.x ? `<div class="qx">${esc(q.x)}</div>` : ''}
+    ${q.x ? `<div class="qx" data-hlq="${q.id}" data-hlf="x">${hlRender(q.x, mk.hx)}</div>` : ''}
     ${q.im ? `<img class="qimg" src="${esc(q.im)}" alt="Traçado de eletrocardiograma da questão">` : ''}
-    <div class="qs">${esc(q.s)}</div>
+    <div class="qs" data-hlq="${q.id}" data-hlf="s">${hlRender(q.s, mk.hs)}</div>
     <ul class="opts">${optsHtml}</ul>
     ${res}${tools}
   </article>`;
@@ -351,7 +351,7 @@ function vBanco() {
   const slice = list.slice(F.page * per, F.page * per + per);
   const pager = `<div class="row" style="justify-content:space-between"><span class="muted small num">${list.length} questões · página ${F.page + 1} de ${pages}</span><span class="row"><button class="btn" data-act="pg" data-d="-1" ${F.page === 0 ? 'disabled' : ''}>Anterior</button><button class="btn" data-act="pg" data-d="1" ${F.page >= pages - 1 ? 'disabled' : ''}>Próxima</button></span></div>`;
   return `
-  <section><h1>Banco de questões</h1><p class="muted" style="margin:6px 0 0">Responda e veja o gabarito comentado na hora. Cada resposta entra nas suas estatísticas.</p></section>
+  <section><h1>Banco de questões</h1><p class="muted" style="margin:6px 0 0">Responda e veja o gabarito comentado na hora. Cada resposta entra nas suas estatísticas. Botão direito numa alternativa risca ou desrisca; selecione um trecho do enunciado para destacar; botão direito no resto da questão abre mais opções.</p></section>
   <section class="panel flat">
     <div class="row" style="align-items:flex-end">
       <label class="f">Área<select id="f-area" data-f="area"><option value="">Todas as áreas</option>${AREAS.map((a, i) => `<option value="${i}" ${String(i) === String(F.area) ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select></label>
@@ -430,7 +430,7 @@ function vSimulado() {
   const hist = Object.values(S.sims).filter(s => s.fin).sort((a, b) => a.fin < b.fin ? 1 : -1);
   const open = Object.values(S.sims).find(s => !s.fin);
   return `
-  <section><h1>Simulado</h1><p class="muted" style="margin:6px 0 0;max-width:70ch">Treine no ritmo da prova: questão por questão, com cronômetro e cartão-resposta. O gabarito só aparece no fim.</p></section>
+  <section><h1>Simulado</h1><p class="muted" style="margin:6px 0 0;max-width:70ch">Treine no ritmo da prova: questão por questão, com cronômetro e cartão-resposta. O gabarito só aparece no fim. Como no papel, você pode riscar alternativas (botão direito) e destacar trechos do enunciado.</p></section>
   ${open ? `<div class="panel flat row" style="justify-content:space-between"><span>Você tem um simulado em andamento: <b>${esc(open.title)}</b></span><span class="row"><button class="btn pri" data-act="resume">Continuar</button><button class="btn ghost danger" data-act="discard" data-s="${open.id}">Descartar</button></span></div>` : ''}
   <section class="panel">
     <div class="seg" role="group" aria-label="Tipo de simulado">${[['oficial','Formato 2027'],['prova','Prova na íntegra'],['pers','Personalizado']].map(([v, l]) => `<button data-act="smode" data-m="${v}" aria-pressed="${c.mode === v}">${l}</button>`).join('')}</div>
@@ -798,7 +798,7 @@ function prevCard() {
 function dayItems(d) {
   const p = PLANMAP[d]; const st = S.pl[d] || {}; const out = [];
   if (p) p[2].forEach((x, i) => out.push({ k: String(i), t: x[0], a: x[1] || null, moved: st.moved && st.moved[i] }));
-  (st.extra || []).forEach((x, j) => out.push({ k: 'x' + j, t: x.t, a: x.a || null, from: x.src }));
+  (st.extra || []).forEach((x, j) => out.push({ k: 'x' + j, t: x.t, a: x.a || null, from: x.src, moved: x.gone }));
   return out;
 }
 const isDone = (d, k) => !!((S.pl[d] || {}).done || {})[k];
@@ -933,6 +933,123 @@ function dataCard() {
     <h3>Anki</h3><p class="muted small" style="margin:0;max-width:72ch">Gera um arquivo .txt com ${nR} card(s): suas anotações e as questões que você errou, com gabarito e comentário no verso e etiquetas por área. No Anki: Arquivo › Importar, escolha o arquivo; o baralho SUSEME e o tipo Básico já vêm configurados.</p>
     <div class="row"><button class="btn" data-act="anki" ${nR ? '' : 'disabled'}>Exportar para o Anki</button></div></section>`;
 }
+
+/* ---------- riscar alternativas, destacar enunciado e menu do botão direito ---------- */
+const mkOf = id => S.mk[id] || {};
+function mkSet(id, patch) { const o = Object.assign({}, mkOf(id), patch); if (!o.x && !(o.hs || []).length && !(o.hx || []).length) { if (S.mk[id]) del('mk', id); return; } put('mk', id, o); }
+function hlRender(text, rs) {
+  if (!rs || !rs.length) return esc(text); let out = '', p = 0;
+  rs.forEach(([a, b], i) => { if (a > p) out += esc(text.slice(p, a)); out += `<mark class="hl" data-hi="${i}">${esc(text.slice(a, b))}</mark>`; p = b; });
+  return out + esc(text.slice(p));
+}
+function rsAdd(rs, a, b) { const all = (rs || []).concat([[a, b]]).sort((x, y) => x[0] - y[0]); const out = []; for (const r of all) { const l = out[out.length - 1]; if (l && r[0] <= l[1]) l[1] = Math.max(l[1], r[1]); else out.push([r[0], r[1]]); } return out; }
+function rsSub(rs, a, b) { const out = []; for (const [s, e] of rs || []) { if (e <= a || s >= b) { out.push([s, e]); continue; } if (s < a) out.push([s, a]); if (e > b) out.push([b, e]); } return out; }
+const rsCovers = (rs, a, b) => (rs || []).some(([s, e]) => s <= a && e >= b);
+function hlText(id, f) { const q = Q[id]; return f === 'x' ? q.x || '' : q.s; }
+function hlRefresh(id, f) { const el = document.querySelector(`[data-hlq="${id}"][data-hlf="${f}"]`); if (el) el.innerHTML = hlRender(hlText(id, f), mkOf(id)['h' + f]); }
+function selInfo() {
+  const sel = window.getSelection(); if (!sel || sel.isCollapsed || !sel.rangeCount) return null;
+  const rg = sel.getRangeAt(0); const n = rg.commonAncestorContainer; const el = (n.nodeType === 1 ? n : n.parentElement).closest('[data-hlq]'); if (!el) return null;
+  const pre = document.createRange(); pre.selectNodeContents(el); pre.setEnd(rg.startContainer, rg.startOffset);
+  let a = pre.toString().length, b = a + rg.toString().length; const t = hlText(el.dataset.hlq, el.dataset.hlf);
+  while (a < b && /\s/.test(t[a])) a++; while (b > a && /\s/.test(t[b - 1])) b--; if (b <= a) return null;
+  return { id: el.dataset.hlq, f: el.dataset.hlf, a, b, rect: rg.getBoundingClientRect() };
+}
+function hlApply(info, remove) { const k = 'h' + info.f; const cur = mkOf(info.id)[k] || []; mkSet(info.id, { [k]: remove ? rsSub(cur, info.a, info.b) : rsAdd(cur, info.a, info.b) }); hlRefresh(info.id, info.f); window.getSelection().removeAllRanges(); hidePill(); }
+function strike(id, L) { const x = mkOf(id).x || ''; const nx = x.includes(L) ? x.replace(L, '') : (x + L).split('').sort().join(''); mkSet(id, { x: nx }); document.querySelectorAll(`.opt[data-q="${id}"][data-l="${L}"]`).forEach(b => b.classList.toggle('risc', nx.includes(L))); }
+/* botão flutuante sobre o texto selecionado */
+let PILL = null;
+function hidePill() { const p = $('#hlPill'); if (p) p.hidden = true; PILL = null; }
+function showPill() {
+  const info = selInfo(); if (!info) { hidePill(); return; } PILL = info;
+  const rm = rsCovers(mkOf(info.id)['h' + info.f], info.a, info.b);
+  let p = $('#hlPill'); if (!p) { p = document.createElement('div'); p.id = 'hlPill'; p.className = 'pill'; document.body.appendChild(p); p.addEventListener('mousedown', e => e.preventDefault()); p.addEventListener('click', e => { const b = e.target.closest('button'); if (b && PILL) hlApply(PILL, b.dataset.rm === '1'); }); }
+  p.innerHTML = `<button type="button" data-rm="${rm ? 1 : 0}">${rm ? 'Remover destaque' : '🖍 Destacar'}</button>`;
+  p.hidden = false; const r = info.rect; const w = p.offsetWidth || 120;
+  p.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px'; p.style.top = Math.max(8, r.top - 44) + 'px';
+}
+document.addEventListener('mouseup', e => { if (e.button === 0 && !(e.target.closest && e.target.closest('#hlPill'))) setTimeout(showPill, 0); });
+document.addEventListener('touchend', () => setTimeout(showPill, 250));
+document.addEventListener('keyup', e => { if (e.shiftKey) showPill(); });
+addEventListener('scroll', hidePill, { passive: true }); addEventListener('hashchange', () => { hidePill(); hideCtx(); });
+/* menu de contexto */
+function hideCtx() { const m = $('#ctx'); if (m) m.hidden = true; }
+function ctxItems(t) {
+  const I = []; const add = (label, attrs, extra = '') => I.push({ label, attrs, extra }); const sep = () => I.length && I[I.length - 1] !== '-' && I.push('-');
+  const card = t.closest('article.q[id^="q-"]');
+  if (card) {
+    const id = card.id.slice(2), q = Q[id], mk = mkOf(id);
+    const info = selInfo(); if (info && info.id === id) { const rm = rsCovers(mk['h' + info.f], info.a, info.b); add(rm ? 'Remover destaque da seleção' : '🖍 Destacar seleção', `data-ctx="hl" data-rm="${rm ? 1 : 0}"`); }
+    const mkEl = t.closest('mark.hl'); if (mkEl && !info) { const host = mkEl.closest('[data-hlq]'); add('Remover este destaque', `data-ctx="hlrm" data-q="${id}" data-f="${host.dataset.hlf}" data-hi="${mkEl.dataset.hi}"`); }
+    if ((mk.hs || []).length || (mk.hx || []).length) add('Limpar destaques da questão', `data-ctx="hlclr" data-q="${id}"`);
+    if (mk.x) add('Limpar alternativas riscadas', `data-ctx="xclr" data-q="${id}"`);
+    sep();
+    card.querySelectorAll('.qa [data-act]').forEach(b => add(b.textContent.trim(), [...b.attributes].filter(a => a.name.startsWith('data-')).map(a => `${a.name}="${esc(a.value)}"`).join(' ')));
+    if (SIM.active && view === 'simulado') add(SIM.active.flag[id] ? 'Tirar marca de dúvida' : 'Marcar dúvida', 'data-act="sflag"');
+    sep(); add('Copiar enunciado', `data-ctx="copy" data-q="${id}"`);
+    if (!(SIM.active && view === 'simulado')) { add('Ler a prova inteira', `data-act="popen" data-e="${q.e}" data-ctx="goprov"`); if (EX[q.e].pdf) I.push({ label: 'Abrir PDF da prova', href: EX[q.e].pdf }); }
+    return I;
+  }
+  const day = t.closest('[data-act="pday"]');
+  if (day) { const d = day.dataset.d; add('Abrir o dia', `data-act="pday" data-d="${d}"`); if (dayItems(d).some(x => !x.moved)) { add('Marcar todas como feitas', `data-ctx="dayall" data-d="${d}" data-v="1"`); add('Desmarcar todas', `data-ctx="dayall" data-d="${d}" data-v="0"`); } return I; }
+  const task = t.closest('[data-act="sck"], li:has(> [data-act="ck"])');
+  if (task) { const el = task.matches('li') ? task.querySelector('[data-act="ck"]') : task; const d = el.dataset.d, k = el.dataset.i; const it = dayItems(d).find(x => x.k === String(k)); if (!it) return I;
+    add(isDone(d, k) ? 'Desmarcar tarefa' : 'Concluir tarefa', `data-ctx="tdone" data-d="${d}" data-i="${k}"`); if (it.a) add('Abrir', `data-act="task" data-d="${d}" data-i="${k}"`); add('Adiar para o próximo dia de estudo', `data-ctx="tmove" data-d="${d}" data-i="${k}"`); return I; }
+  const note = t.closest('article.panel'); const star = note && note.querySelector('[data-act="nimp"]');
+  if (star && view === 'anotacoes') { const id = star.dataset.id; const n = S.notas[id]; add(n && n.imp ? 'Tirar ★ importante' : '★ Marcar como importante', `data-act="nimp" data-id="${esc(id)}"`); add('Editar', `data-ctx="nedit" data-id="${esc(id)}"`); add('Copiar texto', `data-ctx="ncopy" data-id="${esc(id)}"`); sep(); add('Apagar anotação', `data-ctx="ndel" data-id="${esc(id)}"`, 'danger'); return I; }
+  const ex = t.closest('.exam'); const eb = ex && ex.querySelector('[data-act="popen"]');
+  if (eb) { const e = eb.dataset.e; add('Ler a prova', `data-act="popen" data-e="${e}"`); add('Fazer como simulado', `data-act="psim" data-e="${e}"`); add('Questões desta prova no banco', `data-ctx="exbank" data-e="${e}"`); if (EX[e].pdf) I.push({ label: 'Abrir PDF', href: EX[e].pdf }); return I; }
+  const tr = t.closest('[data-act="train"], [data-act="trainTop"]'); if (tr) { add('Treinar questões', [...tr.attributes].filter(a => a.name.startsWith('data-')).map(a => `${a.name}="${esc(a.value)}"`).join(' ')); return I; }
+  return I;
+}
+function showCtx(e, items) {
+  let m = $('#ctx'); if (!m) { m = document.createElement('div'); m.id = 'ctx'; m.className = 'ctx'; m.setAttribute('role', 'menu'); document.body.appendChild(m); }
+  while (items[items.length - 1] === '-') items.pop();
+  m.innerHTML = items.map(it => it === '-' ? '<hr>' : it.href ? `<a role="menuitem" href="${esc(it.href)}" target="_blank" rel="noopener">${esc(it.label)}</a>` : `<button type="button" role="menuitem" class="${it.extra}" ${it.attrs}>${esc(it.label)}</button>`).join('') + '<div class="ctxh">Shift + botão direito: menu do navegador</div>';
+  m.hidden = false; const w = m.offsetWidth, h = m.offsetHeight;
+  m.style.left = Math.min(e.clientX, innerWidth - w - 8) + 'px'; m.style.top = Math.min(e.clientY, innerHeight - h - 8) + 'px';
+  m.querySelector('button, a')?.focus({ preventScroll: true });
+}
+document.addEventListener('contextmenu', e => {
+  if (e.shiftKey) return; const t = e.target.closest ? e.target : e.target.parentElement; if (!t) return;
+  if (t.closest('textarea, input, select, #ctx')) return;
+  const opt = t.closest('.opt[data-q]');
+  if (opt && !opt.disabled && !window.getSelection().toString()) { e.preventDefault(); hideCtx(); strike(opt.dataset.q, opt.dataset.l); return; }
+  const items = ctxItems(t); if (!items.filter(x => x !== '-').length) { hideCtx(); return; }
+  e.preventDefault(); showCtx(e, items);
+});
+document.addEventListener('mousedown', e => { if (!(e.target.closest && e.target.closest('#ctx'))) hideCtx(); });
+document.addEventListener('keydown', e => {
+  const m = $('#ctx'); if (!m || m.hidden) return;
+  if (e.key === 'Escape') { hideCtx(); e.stopPropagation(); return; }
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); const L = [...m.querySelectorAll('button, a')]; const i = L.indexOf(document.activeElement); L[(i + (e.key === 'ArrowDown' ? 1 : -1) + L.length) % L.length].focus(); }
+}, true);
+addEventListener('resize', hideCtx); addEventListener('blur', hideCtx);
+async function copyText(t) { try { await navigator.clipboard.writeText(t); toast('Copiado'); } catch (e) { toast('Não foi possível copiar aqui'); } }
+function nextStudyDay(d) { for (const p of PLAN) if (p[0] > d && p[0] >= todayISO() && ['leve', 'intensa'].includes(faseOf(p[0], p[1]))) return p[0]; return null; }
+document.addEventListener('click', e => {
+  const b = e.target.closest('#ctx [data-ctx], #ctx a'); if (!b) { if (e.target.closest('#ctx [data-act]')) setTimeout(hideCtx, 0); return; }
+  hideCtx(); const c = b.dataset.ctx; if (!c) return; const id = b.dataset.q;
+  if (c === 'hl') { const info = selInfo(); if (info) hlApply(info, b.dataset.rm === '1'); return; }
+  if (c === 'hlrm') { const k = 'h' + b.dataset.f; const rs = (mkOf(id)[k] || []).filter((_, i) => i !== Number(b.dataset.hi)); mkSet(id, { [k]: rs }); hlRefresh(id, b.dataset.f); return; }
+  if (c === 'hlclr') { mkSet(id, { hs: [], hx: [] }); hlRefresh(id, 's'); hlRefresh(id, 'x'); return; }
+  if (c === 'xclr') { mkSet(id, { x: '' }); document.querySelectorAll(`.opt[data-q="${id}"]`).forEach(o => o.classList.remove('risc')); return; }
+  if (c === 'copy') { const q = Q[id]; copyText(`${examLabel(q.e)} · questão ${q.n}\n${q.x ? q.x + '\n\n' : ''}${q.s}\n${q.o.map((o, i) => 'ABCD'[i] + ') ' + o).join('\n')}`); return; }
+  if (c === 'goprov') { go('provas'); return; }
+  if (c === 'dayall') { const d = b.dataset.d; const st = Object.assign({}, S.pl[d] || {}); const dn = {}; if (b.dataset.v === '1') dayItems(d).filter(x => !x.moved).forEach(x => dn[x.k] = true); st.done = dn; put('pl', d, st); render(); return; }
+  if (c === 'tdone') { const d = b.dataset.d, k = b.dataset.i; const st = Object.assign({}, S.pl[d] || {}); st.done = Object.assign({}, st.done || {}, { [k]: !isDone(d, k) }); put('pl', d, st); render(); return; }
+  if (c === 'tmove') {
+    const d = b.dataset.d, k = b.dataset.i; const it = dayItems(d).find(x => x.k === String(k)); const dst = nextStudyDay(d); if (!it || !dst) { toast('Não há próximo dia de estudo'); return; }
+    const src = Object.assign({}, S.pl[d] || {});
+    if (k[0] === 'x') { src.extra = (src.extra || []).slice(); src.extra[Number(k.slice(1))] = Object.assign({}, src.extra[Number(k.slice(1))], { gone: dst }); } else src.moved = Object.assign({}, src.moved || {}, { [k]: dst });
+    put('pl', d, src); const ds = Object.assign({}, S.pl[dst] || {}); ds.extra = (ds.extra || []).concat([{ t: it.t, a: it.a, src: d }]); put('pl', dst, ds); toast('Tarefa adiada para ' + fmtD(dst)); render(); return;
+  }
+  if (c === 'nedit') { const star = document.querySelector(`[data-act="nimp"][data-id="${CSS.escape(b.dataset.id)}"]`); const det = star && star.closest('article').querySelector('details'); if (det) { det.open = true; det.querySelector('textarea')?.focus(); } return; }
+  if (c === 'ncopy') { const n = S.notas[b.dataset.id]; if (n) copyText(n.text); return; }
+  if (c === 'ndel') { const nid = b.dataset.id; const old = S.notas[nid]; del('notas', nid); render(); undoToast('Anotação apagada', () => { put('notas', nid, old); render(); }); return; }
+  if (c === 'exbank') { Object.assign(F, { area: '', ex: b.dataset.e, st: 'todas', q: '', page: 0, top: '' }); go('banco'); return; }
+});
+function undoToast(msg, fn) { const el = $('#toast'); el.innerHTML = `${esc(msg)} <button type="button" class="undo">Desfazer</button>`; el.classList.add('on'); el.querySelector('.undo').onclick = () => { fn(); el.classList.remove('on'); }; clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 5000); }
 
 /* ---------- ações ---------- */
 function openTask(date, i) {
