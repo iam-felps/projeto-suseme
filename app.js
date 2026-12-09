@@ -161,7 +161,7 @@ function render() {
   if (!D) return;
   const left = Math.round((parseD(EXAM_DATE) - parseD(todayISO())) / 864e5);
   $('#cd').innerHTML = left > 0 ? `<span class="pchip">Prova SUSEME · <b class="num">${left}d</b></span> <span class="small">17/01, estimada</span>` : left === 0 ? '<span class="pchip">Hoje é a prova</span>' : 'Prova realizada';
-  document.body.classList.toggle('exam', !!(SIM.active && SIM.active.real && view === 'simulado'));
+  document.body.classList.toggle('provamode', !!(SIM.active && SIM.active.real && view === 'simulado'));
   if (view === 'painel' || view === 'desempenho') prevSnap();
   $('#stat').textContent = mode === 'db' ? 'Salvo na nuvem' : 'Salvo neste navegador';
   renderSide();
