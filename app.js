@@ -137,7 +137,7 @@ function softRender() { clearTimeout(srT); srT = setTimeout(() => { const a = do
 function answerQ(id, a) {
   const q = Q[id]; if (!q || q.a === 'X') return;
   const r = S.resp[id] || { n: 0, c: 0 };
-  const ok = a === q.a;
+  const kk = (S.mk[id] || {}).key; const ok = a === (kk && kk.a ? kk.a : q.a);
   put('resp', id, { a, ok, n: (r.n || 0) + 1, c: (r.c || 0) + (ok ? 1 : 0), t: new Date().toISOString(), d: todayISO(), f: !!r.f, mot: ok ? null : (r.mot || null) });
   revUpdate(id, ok); bumpDia(ok);
 }
@@ -161,6 +161,7 @@ function render() {
   if (!D) return;
   const left = Math.round((parseD(EXAM_DATE) - parseD(todayISO())) / 864e5);
   $('#cd').innerHTML = left > 0 ? `<span class="pchip">Prova SUSEME · <b class="num">${left}d</b></span> <span class="small">17/01, estimada</span>` : left === 0 ? '<span class="pchip">Hoje é a prova</span>' : 'Prova realizada';
+  document.body.dataset.view = view;
   document.body.classList.toggle('provamode', !!(SIM.active && SIM.active.real && view === 'simulado'));
   if (view === 'painel' || view === 'desempenho') prevSnap();
   $('#stat').textContent = mode === 'db' ? 'Salvo na nuvem' : 'Salvo neste navegador';
@@ -346,28 +347,7 @@ function filtered() {
     return true;
   });
 }
-function vBanco() {
-  saveF(); const list = filtered(); const per = 10; const pages = Math.max(1, Math.ceil(list.length / per)); if (F.page >= pages) F.page = pages - 1;
-  const slice = list.slice(F.page * per, F.page * per + per);
-  const pager = `<div class="row" style="justify-content:space-between"><span class="muted small num">${list.length} questões · página ${F.page + 1} de ${pages}</span><span class="row"><button class="btn" data-act="pg" data-d="-1" ${F.page === 0 ? 'disabled' : ''}>Anterior</button><button class="btn" data-act="pg" data-d="1" ${F.page >= pages - 1 ? 'disabled' : ''}>Próxima</button></span></div>`;
-  return `
-  <section><h1>Banco de questões</h1><p class="muted" style="margin:6px 0 0">Responda e veja o gabarito comentado na hora. Cada resposta entra nas suas estatísticas. Botão direito numa alternativa risca ou desrisca; selecione um trecho do enunciado para destacar; botão direito no resto da questão abre mais opções.</p></section>
-  <section class="panel flat">
-    <div class="row" style="align-items:flex-end">
-      <label class="f">Área<select id="f-area" data-f="area"><option value="">Todas as áreas</option>${AREAS.map((a, i) => `<option value="${i}" ${String(i) === String(F.area) ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select></label>
-      <label class="f">Prova<select id="f-ex" data-f="ex"><option value="">Todas as provas</option>${D.exams.map(e => `<option value="${e.id}" ${e.id === F.ex ? 'selected' : ''}>${esc(examLabel(e.id))}</option>`).join('')}</select></label>
-      <label class="f">Tema recorrente<select id="f-top" data-f="top"><option value="">Todos os temas</option>${topicIndex().map((t, i) => `<option value="${i}" ${String(i) === String(F.top) ? 'selected' : ''}>${esc(t.n)} · ${t.ny} provas</option>`).join('')}</select></label>
-      <label class="f">Situação<select id="f-st" data-f="st">${[['todas','Todas'],['nao','Não respondidas'],['erradas','Erradas'],['certas','Acertadas'],['marcadas','Marcadas para revisar'],['anotadas','Com anotação']].map(([v, l]) => `<option value="${v}" ${v === F.st ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-      <label class="f" style="flex:1 1 220px">Buscar no texto<input type="search" id="f-q" data-f="q" value="${esc(F.q)}" placeholder="Ex.: HELLP, rivaroxabana"></label>
-    </div>
-    <div class="row"><button class="btn" data-act="banksim" ${list.length ? '' : 'disabled'}>Fazer estas ${Math.min(list.length, 40)} como simulado</button><button class="btn ghost" data-act="fclear">Limpar filtros</button></div>
-  </section>
-  <div class="row" style="justify-content:space-between"><div class="seg" role="group" aria-label="Modo de exibição"><button data-act="bmode" data-m="lista" aria-pressed="${F.mode !== 'foco'}">Lista</button><button data-act="bmode" data-m="foco" aria-pressed="${F.mode === 'foco'}">Uma por vez</button></div>
-  <button class="btn s ghost" data-act="qconf" aria-pressed="${confOn()}">${confOn() ? '☑' : '☐'} Confirmar antes de responder</button></div>
-  ${F.mode === 'foco' ? (() => { if (!list.length) return '<div class="empty">Nenhuma questão com esses filtros.</div>'; F.idx = Math.max(0, Math.min(list.length - 1, F.idx || 0)); saveF(); const nav = `<div class="row fnav"><button class="btn" data-act="fnav" data-d="-1" ${F.idx === 0 ? 'disabled' : ''}>← Anterior</button><span class="muted small num">Questão ${F.idx + 1} de ${list.length}</span><button class="btn pri" data-act="fnav" data-d="1" ${F.idx >= list.length - 1 ? 'disabled' : ''}>Próxima →</button></div>`; return nav + `<section class="list">${qCard(list[F.idx], { study: true })}</section>` + nav; })()
-  : `${pager}<section class="list">${slice.length ? slice.map(q => qCard(q, { study: true })).join('') : '<div class="empty">Nenhuma questão com esses filtros.</div>'}</section>${slice.length ? pager : ''}`}
-  <p class="small muted" style="margin:0">Atalhos: A–D responde, Shift+letra risca, J/K navega, F marca, N anota. Aperte <kbd>?</kbd> para ver todos.</p>`;
-}
+/* vBanco: ver BANCO DE QUESTÕES no formato do banco-questoes */
 
 /* ---------- SIMULADO ---------- */
 const SIM = { active: null, cur: 0, tick: null, confirm: false, review: null, cfg: { mode: 'oficial', ex: '2024', areas: [], n: 30, src: 'todas', min: 90, real: true } };
@@ -940,7 +920,7 @@ function dataCard() {
 
 /* ---------- riscar alternativas, destacar enunciado e menu do botão direito ---------- */
 const mkOf = id => S.mk[id] || {};
-function mkSet(id, patch) { const o = Object.assign({}, mkOf(id), patch); if (!o.x && !(o.hs || []).length && !(o.hx || []).length) { if (S.mk[id]) del('mk', id); return; } put('mk', id, o); }
+function mkSet(id, patch) { const o = Object.assign({}, mkOf(id), patch); if (!o.x && !o.key && !(o.hs || []).length && !(o.hx || []).length) { if (S.mk[id]) del('mk', id); return; } put('mk', id, o); }
 function hlRender(text, rs) {
   if (!rs || !rs.length) return esc(text); let out = '', p = 0;
   rs.forEach(([a, b], i) => { if (a > p) out += esc(text.slice(p, a)); out += `<mark class="hl" data-hi="${i}">${esc(text.slice(a, b))}</mark>`; p = b; });
@@ -1051,7 +1031,7 @@ document.addEventListener('click', e => {
   if (c === 'nedit') { const star = document.querySelector(`[data-act="nimp"][data-id="${CSS.escape(b.dataset.id)}"]`); const det = star && star.closest('article').querySelector('details'); if (det) { det.open = true; det.querySelector('textarea')?.focus(); } return; }
   if (c === 'ncopy') { const n = S.notas[b.dataset.id]; if (n) copyText(n.text); return; }
   if (c === 'ndel') { const nid = b.dataset.id; const old = S.notas[nid]; del('notas', nid); render(); undoToast('Anotação apagada', () => { put('notas', nid, old); render(); }); return; }
-  if (c === 'exbank') { Object.assign(F, { area: '', ex: b.dataset.e, st: 'todas', q: '', page: 0, top: '' }); go('banco'); return; }
+  if (c === 'exbank') { Object.assign(F, { mk: false, nt: false, cur: null, area: '', ex: b.dataset.e, st: 'todas', q: '', page: 0, top: '' }); go('banco'); return; }
 });
 function undoToast(msg, fn) { const el = $('#toast'); el.innerHTML = `${esc(msg)} <button type="button" class="undo">Desfazer</button>`; el.classList.add('on'); el.querySelector('.undo').onclick = () => { fn(); el.classList.remove('on'); }; clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 5000); }
 
@@ -1067,7 +1047,7 @@ function setPending(id, L) {
   let c = card.querySelector('.qconf'); if (!c) { c = document.createElement('div'); c.className = 'qconf row'; card.querySelector('.opts').after(c); }
   c.innerHTML = `<button class="btn pri" data-act="ans" data-q="${id}" data-l="${L}" data-ok="1">Confirmar ${L}</button><span class="small muted">ou clique de novo na alternativa · Enter</span>`;
 }
-function openQ(id) { const q = Q[id]; if (!q) return; Object.assign(F, { area: '', ex: q.e, st: 'todas', q: '', page: 0, top: '', mode: 'foco' }); F.idx = Math.max(0, filtered().findIndex(x => x.id === id)); saveF(); go('banco'); }
+function openQ(id) { const q = Q[id]; if (!q) return; Object.assign(F, { mod: '', area: '', ex: q.e, st: 'todas', q: '', page: 0, top: '', mk: false, nt: false, cur: id }); saveF(); go('banco'); }
 /* questão "atual" para os atalhos */
 let kbCard = null;
 document.addEventListener('mouseover', e => { const c = e.target.closest && e.target.closest('article.q[id^="q-"]'); if (c) kbCard = c.id; });
@@ -1117,7 +1097,7 @@ function overlay(id, html, cls = '') {
 }
 function closeOverlay() { document.querySelectorAll('.ovl').forEach(o => o.hidden = true); document.body.classList.remove('noscroll'); }
 function showKeys() {
-  const K = [['A B C D ou 1 2 3 4', 'Responder a questão'], ['Shift + A B C D', 'Riscar ou desriscar alternativa'], ['Enter', 'Confirmar a resposta (com confirmação ligada)'], ['J ou K', 'Próxima ou anterior questão'], ['← →', 'Navegar no modo uma por vez e no simulado'], ['F', 'Marcar para revisar (dúvida, no simulado)'], ['N', 'Anotar'], ['G', 'Ver gabarito'], ['R', 'Refazer'], ['Ctrl/⌘ + K ou /', 'Busca rápida'], ['?', 'Esta lista'], ['Esc', 'Fechar menus e janelas']];
+  const K = [['A B C D ou 1 2 3 4', 'Responder a questão'], ['Shift + A B C D', 'Riscar ou desriscar alternativa'], ['Enter', 'Confirmar a resposta (com confirmação ligada)'], ['J ou K', 'Próxima ou anterior questão'], ['← →', 'Navegar no modo uma por vez e no simulado'], ['F', 'Marcar para revisar (dúvida, no simulado)'], ['N', 'Anotar'], ['G', 'Ver gabarito'], ['R', 'Refazer (no banco de questões: marcar para revisar)'], ['Ctrl/⌘ + K ou /', 'Busca rápida'], ['?', 'Esta lista'], ['Esc', 'Fechar menus e janelas']];
   overlay('ovKeys', `<div class="h3row"><h2>Atalhos de teclado</h2><button class="btn s ghost" data-ovclose aria-label="Fechar">✕</button></div><p class="muted small" style="margin:0">Valem para a questão sob o mouse ou a primeira visível. Não funcionam enquanto você digita.</p><dl class="keys">${K.map(([a, b]) => `<dt>${a.split(' ou ').map(x => `<kbd>${esc(x)}</kbd>`).join(' ou ')}</dt><dd>${esc(b)}</dd>`).join('')}</dl>`, 'narrow');
 }
 document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-ovclose]')) closeOverlay(); });
@@ -1129,8 +1109,8 @@ function srBuild(t) {
   if (!n) { Object.keys(TABN).forEach(k => R0.push({ k: 'Aba', l: TABN[k], go: () => go(k) })); return R0; }
   Object.keys(TABN).forEach(k => { if (norm(TABN[k]).includes(n)) R0.push({ k: 'Aba', l: TABN[k], go: () => go(k) }); });
   D.exams.forEach(e => { if (norm(examLabel(e.id) + ' ' + e.y + ' ' + e.mod).includes(n)) R0.push({ k: 'Prova', l: examLabel(e.id), go: () => { provaOpen = e.id; provaGab = false; go('provas'); } }); });
-  AREAS.forEach((a, i) => { if (norm(a).includes(n)) R0.push({ k: 'Área', l: a + ' · treinar', go: () => { Object.assign(F, { area: String(i), ex: '', st: 'todas', q: '', page: 0, top: '', idx: 0 }); saveF(); go('banco'); } }); });
-  topicIndex().forEach((tp, i) => { if (norm(tp.n).includes(n)) R0.push({ k: 'Tema', l: `${tp.n} · ${tp.ids.length} questões`, go: () => { Object.assign(F, { area: '', ex: '', st: 'todas', q: '', page: 0, top: String(i), idx: 0 }); saveF(); go('banco'); } }); });
+  AREAS.forEach((a, i) => { if (norm(a).includes(n)) R0.push({ k: 'Área', l: a + ' · treinar', go: () => { Object.assign(F, { mk: false, nt: false, cur: null, area: String(i), ex: '', st: 'todas', q: '', page: 0, top: '', idx: 0 }); saveF(); go('banco'); } }); });
+  topicIndex().forEach((tp, i) => { if (norm(tp.n).includes(n)) R0.push({ k: 'Tema', l: `${tp.n} · ${tp.ids.length} questões`, go: () => { Object.assign(F, { mk: false, nt: false, cur: null, area: '', ex: '', st: 'todas', q: '', page: 0, top: String(i), idx: 0 }); saveF(); go('banco'); } }); });
   const m = n.match(/^(\d{4})\D+(\d{1,2})$/); if (m) { const q = D.q.find(x => String(EX[x.e].y) === m[1] && x.n === Number(m[2])); if (q) R0.unshift({ k: 'Questão', l: `${examLabel(q.e)} · questão ${q.n}`, s: q.s.slice(0, 90), go: () => openQ(q.id) }); }
   if (n.length >= 3) { let c = 0; for (const q of D.q) { if (c >= 12) break; const hay = norm((q.x || '') + ' ' + q.s + ' ' + q.o.join(' ')); const i = hay.indexOf(n); if (i >= 0) { c++; const raw = ((q.x || '') + ' ' + q.s + ' ' + q.o.join(' ')); R0.push({ k: 'Questão', l: `${examLabel(q.e)} · questão ${q.n} · ${AREAS[q.ar]}`, s: '…' + raw.slice(Math.max(0, i - 40), i + 70) + '…', go: () => openQ(q.id) }); } } }
   return R0.slice(0, 30);
@@ -1207,7 +1187,7 @@ function resetAll() {
   for (const col of COLS) for (const id of Object.keys(S[col])) { del(col, id); n++; }
   if (SIM.active) { clearInterval(SIM.tick); SIM.active = null; } SIM.review = null; SIM.confirm = false;
   for (const k in PEND) delete PEND[k];
-  Object.assign(F, { area: '', ex: '', st: 'todas', q: '', page: 0, top: '', mode: 'lista', idx: 0 }); saveF();
+  Object.assign(F, { mk: false, nt: false, cur: null, area: '', ex: '', st: 'todas', q: '', page: 0, top: '', mode: 'lista', idx: 0 }); saveF();
   try { ['suseme-bksnooze', 'suseme-ck'].forEach(k => localStorage.removeItem(k)); } catch (e) {}
   if (typeof CK !== 'undefined') Object.assign(CK, CKDEF);
   RESETASK = false; selDay = null; go('painel'); render();
@@ -1216,15 +1196,201 @@ function resetAll() {
 }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act;
   if (a === 'resetask') { RESETASK = true; render(); } if (a === 'resetno') { RESETASK = false; render(); } if (a === 'resetgo') resetAll(); });
+/* ===== BANCO DE QUESTÕES no formato do banco-questoes ===== */
+const BQ = { pending: null, lastClick: {}, editKey: false, ekSel: null, list: [] };
+const BL = 'ABCDEFGH';
+if (F.mod == null) F.mod = ''; if (F.st === 'marcadas') { F.st = 'todas'; F.mk = true; } if (F.st === 'anotadas') { F.st = 'todas'; F.nt = true; }
+if (F.seed == null) F.seed = 1;
+const bqMods = [['', 'Todas'], ['sus', 'Políticas Públicas do SUS'], ['esp', 'Conhecimento específico']];
+const keyOf = q => { const k = (S.mk[q.id] || {}).key; return k && k.a ? k.a : q.a; };
+const ovrOf = q => (S.mk[q.id] || {}).key || null;
+function bqRng(seed) { let x = seed >>> 0 || 1; return () => { x ^= x << 13; x >>>= 0; x ^= x >> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; }; }
+function bqH(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+const ORDER_DEP = /(acima|anterior|abaixo|alternativa|afirmativa|assertiva|\btodas\b|\btodos\b|nenhuma|apenas|somente|^[IVX]+\b|^[A-E]-)/i;
+function bqPerm(q) {
+  const id = q.o.map((_, i) => i);
+  if (!F.sho || q.o.some(o => ORDER_DEP.test(o))) return id;
+  const r = bqRng(Math.imul(bqH(q.id + ':' + F.seed), 2654435761) ^ bqH(String(F.seed * 7919)));
+  for (let i = id.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [id[i], id[j]] = [id[j], id[i]]; }
+  return id;
+}
+const bqStatus = q => { const r = R(q.id); if (!r || q.a === 'X') return 'new'; return r.a === keyOf(q) ? 'ok' : 'bad'; };
+const bqMark = id => !!(S.resp[id] && S.resp[id].f);
+const bqNote = id => { const n = S.notas['q_' + id]; return n && n.text ? n.text : ''; };
+const inBqMod = q => !F.mod || (F.mod === 'sus' ? q.ar === 0 : q.ar !== 0);
+function bqList() {
+  const term = (F.q || '').trim().toLowerCase();
+  let L = D.q.filter(q => {
+    if (!inBqMod(q)) return false;
+    if (F.area !== '' && F.area != null && q.ar !== Number(F.area)) return false;
+    if (F.ex && q.e !== F.ex) return false;
+    if (F.top !== '' && F.top != null && !topicIndex()[Number(F.top)].ids.includes(q.id)) return false;
+    const s = bqStatus(q);
+    if (F.st === 'nao' && s !== 'new') return false;
+    if (F.st === 'erradas' && s !== 'bad') return false;
+    if (F.st === 'certas' && s !== 'ok') return false;
+    if (F.mk && !bqMark(q.id)) return false;
+    if (F.nt && !bqNote(q.id)) return false;
+    if (term && !((q.x || '') + ' ' + q.s + ' ' + q.o.join(' ')).toLowerCase().includes(term)) return false;
+    return true;
+  });
+  if (!F.shq) L = L.map((q, i) => [q, i]).sort((a, b) => a[0].ar - b[0].ar || a[1] - b[1]).map(x => x[0]);
+  else { const r = bqRng(bqH('seed' + F.seed) * 2654435761); for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } }
+  return L;
+}
+function bqCurIdx(L) { const i = L.findIndex(q => q.id === F.cur); return i >= 0 ? i : 0; }
+function vBanco() {
+  if (F.area !== '' && F.area != null && ((F.mod === 'sus' && Number(F.area) !== 0) || (F.mod === 'esp' && Number(F.area) === 0))) F.mod = '';
+  if (!BQ.list.length || !BQ.list.some(q => q.id === F.cur)) BQ.pending = null;
+  saveF();
+  const L = bqList(); BQ.list = L; const ci = bqCurIdx(L); if (L[ci]) F.cur = L[ci].id;
+  const MQ = D.q.filter(inBqMod); const st = MQ.map(bqStatus); const graded = st.filter(s => s !== 'new');
+  const ok = st.filter(s => s === 'ok').length, bad = st.filter(s => s === 'bad').length;
+  const nex = new Set(MQ.map(q => q.e)).size;
+  const grouped = !F.shq && (F.area === '' || F.area == null);
+  const areasIn = AREAS.map((a, i) => [a, i]).filter(([, i]) => MQ.some(q => q.ar === i));
+  const exIn = D.exams.filter(e => MQ.some(q => q.e === e.id));
+  const grid = L.map((q, i) => { const s = bqStatus(q); const head = grouped && (i === 0 || L[i - 1].ar !== q.ar) ? `<div class="b-ghead">${esc(AREAS[q.ar])}</div>` : ''; return head + `<button type="button" class="b-cell ${s === 'new' ? '' : s} ${i === ci ? 'cur' : ''} ${bqMark(q.id) ? 'mk' : ''} ${bqNote(q.id) ? 'nt' : ''}" data-b="go" data-i="${i}" aria-label="Questão ${i + 1}">${i + 1}</button>`; }).join('');
+  return `<div class="bq" id="bq">
+  <div class="b-head"><div><h1>Banco de Questões · ${esc(bqMods.find(m => m[0] === F.mod)[1] === 'Todas' ? 'Todas as questões' : bqMods.find(m => m[0] === F.mod)[1])}</h1>
+    <p class="b-sub">${MQ.length} questões de ${nex} provas da SUSEME · gabarito oficial com comentário</p></div>
+    <div class="b-kpis"><div class="b-kpi"><b>${graded.length}/${MQ.length}</b><span>respondidas</span></div><div class="b-kpi"><b>${graded.length ? Math.round(ok / graded.length * 100) + '%' : '–'}</b><span>acerto</span></div><div class="b-kpi"><b>${bad}</b><span>erradas</span></div></div></div>
+  <div class="b-mods" role="group" aria-label="Módulo">${bqMods.map(([k, l]) => `<button type="button" class="b-mod" data-b="mod" data-m="${k}" aria-pressed="${F.mod === k}">${l}</button>`).join('')}</div>
+  <section class="b-layout">
+    <aside class="b-side" aria-label="Filtros">
+      <details class="b-filt" id="bfilt" ${innerWidth > 1180 || BQ.filtOpen ? 'open' : ''}><summary>Filtros e opções</summary><div class="b-filtin">
+        <div class="b-field"><label for="bf-area">Área</label><select id="bf-area" data-bf="area"><option value="">Todas as áreas (${MQ.length})</option>${areasIn.map(([a, i]) => `<option value="${i}" ${String(i) === String(F.area) ? 'selected' : ''}>${esc(a)} (${MQ.filter(q => q.ar === i).length})</option>`).join('')}</select></div>
+        <div class="b-field"><label for="bf-ex">Prova de origem</label><select id="bf-ex" data-bf="ex"><option value="">Todas as provas</option>${exIn.map(e => `<option value="${e.id}" ${e.id === F.ex ? 'selected' : ''}>${esc(examLabel(e.id))}</option>`).join('')}</select></div>
+        <div class="b-field"><label for="bf-top">Tema recorrente</label><select id="bf-top" data-bf="top"><option value="">Todos os temas</option>${topicIndex().map((t, i) => `<option value="${i}" ${String(i) === String(F.top) ? 'selected' : ''}>${esc(t.n)} (${t.ny} provas)</option>`).join('')}</select></div>
+        <div class="b-field"><label for="bf-st">Situação</label><select id="bf-st" data-bf="st">${[['todas', 'Todas'], ['nao', 'Não respondidas'], ['erradas', 'Erradas'], ['certas', 'Acertadas']].map(([v, l]) => `<option value="${v}" ${v === F.st ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+        <div class="b-field"><label for="bf-q">Buscar no enunciado</label><input type="search" id="bf-q" data-bf="q" value="${esc(F.q || '')}" placeholder="Ex.: HELLP, rivaroxabana…"></div>
+        <label class="b-check"><input type="checkbox" data-bf="mk" ${F.mk ? 'checked' : ''}> Só marcadas para revisar ★</label>
+        <label class="b-check"><input type="checkbox" data-bf="nt" ${F.nt ? 'checked' : ''}> Só com anotações ✎</label>
+        <div class="b-shuf"><label class="b-check"><input type="checkbox" data-bf="shq" ${F.shq ? 'checked' : ''}> Embaralhar questões</label><label class="b-check"><input type="checkbox" data-bf="sho" ${F.sho ? 'checked' : ''}> Embaralhar alternativas</label><button type="button" class="b-btn sm" data-b="reshuffle">Novo sorteio</button></div>
+      </div></details>
+      <div class="b-count">${L.length} de ${MQ.length} questões</div>
+      <div class="b-grid ${grouped ? 'grouped' : ''}" id="bgrid" aria-label="Navegar pelas questões">${grid}</div>
+      <div class="b-legend"><span><i style="background:var(--ok-soft);border-color:var(--ok)"></i>certa</span><span>★ marcada</span><span>✎ anotada</span><span><i style="background:var(--bad-soft);border-color:var(--bad)"></i>errada</span><span><i></i>não respondida</span></div>
+      <p class="b-keys"><b>Atalhos:</b> <kbd>A</kbd>–<kbd>D</kbd> escolhem, <kbd>Enter</kbd> valida/avança, <kbd>←</kbd> <kbd>→</kbd> navegam, <kbd>R</kbd> marca para revisar, <kbd>Esc</kbd> sai do modo foco. Selecione um trecho do enunciado para destacar. Botão direito (ou <kbd>Shift</kbd>+letra) risca a alternativa.</p>
+    </aside>
+    <article class="b-card" id="bcard" aria-live="polite">${bqCard(L, ci)}</article>
+  </section></div>`;
+}
+function bqCard(L, ci) {
+  if (!L.length) return '<div class="b-empty">Nenhuma questão com esses filtros.</div>';
+  const q = L[ci], r = R(q.id), done = !!r, anul = q.a === 'X', mk = mkOf(q.id), ov = ovrOf(q), key = keyOf(q);
+  if (BQ.editKey && BQ.editKey !== q.id) BQ.editKey = false;
+  const ok = done && !anul && r.a === key; const P = bqPerm(q); const Dl = L0 => BL[P.indexOf('ABCD'.indexOf(L0))];
+  const focusOn = document.body.classList.contains('bqfocus');
+  let h = `<div class="b-meta"><span class="b-pos">Questão ${ci + 1} de ${L.length}</span><button type="button" class="b-star ${bqMark(q.id) ? 'on' : ''}" data-b="star" aria-pressed="${bqMark(q.id)}" title="Marcar para revisar (tecla R)">${bqMark(q.id) ? '★ Marcada para revisar' : '☆ Marcar para revisar'}</button>`;
+  h += `<span class="b-chip theme">${esc(AREAS[q.ar])}</span>`;
+  if (anul) h += '<span class="b-chip rep">Questão anulada</span>';
+  else if (!ov) h += '<span class="b-chip off">Gabarito oficial da prova</span>';
+  if (ov) h += '<span class="b-chip mine">Gabarito alterado por você</span>';
+  h += `<span class="b-chip">${esc(examLabel(q.e))} · questão ${q.n}</span>`;
+  h += `<span class="b-spacer"></span><span class="b-tb"><button type="button" class="b-tbtn" data-fs="-1" title="Diminuir letra" aria-label="Diminuir letra">A−</button><button type="button" class="b-tbtn" data-fs="1" title="Aumentar letra" aria-label="Aumentar letra">A+</button><button type="button" class="b-tbtn" data-b="focus" title="Modo foco">${focusOn ? 'Sair do foco' : 'Modo foco'}</button></span></div>`;
+  if (done) h += anul ? '<div class="b-verdict neu">Questão anulada pela banca: não entra nas estatísticas.</div>' : `<div class="b-verdict ${ok ? 'ok' : 'bad'}">${ok ? 'Você acertou.' : 'Você errou. A resposta é a alternativa ' + Dl(key) + '.'}</div>`;
+  if (done && !ok && !anul) h += `<div class="b-mot"><span class="b-lbl">Por que errei?</span>${MOT.map(([k, l]) => `<button type="button" data-act="mot" data-q="${q.id}" data-m="${k}" aria-pressed="${S.resp[q.id].mot === k}">${l}</button>`).join('')}</div>`;
+  if (q.x) h += `<p class="b-ctx" data-hlq="${q.id}" data-hlf="x">${hlRender(q.x, mk.hx)}</p>`;
+  h += `<p class="b-stem" id="bstem" data-hlq="${q.id}" data-hlf="s">${hlRender(q.s, mk.hs)}</p>`;
+  if (q.im) h += `<img class="b-qimg qimg" src="${esc(q.im)}" alt="Imagem da questão">`;
+  const sel = done ? 'ABCD'.indexOf(r.a) : BQ.pending;
+  h += '<div class="b-opts" role="radiogroup" aria-label="Alternativas">';
+  P.forEach((i, pos) => {
+    const Lo = 'ABCD'[i]; const isKey = !anul && Lo === key;
+    let cls = 'b-opt' + (done ? ' locked' : '') + (!done && (mk.x || '').includes(Lo) ? ' x' : '');
+    if (done) { if (isKey) cls += ' right'; else if (i === sel) cls += ' wrong'; } else if (i === sel) cls += ' sel';
+    h += `<div class="${cls}"><button type="button" role="radio" aria-checked="${i === sel}" data-b="opt" data-o="${i}" ${done ? 'disabled' : ''}><span class="b-letter">${BL[pos]}</span><span class="b-otext">${esc(q.o[i])}</span></button>`;
+    if (done && isKey) h += `<div class="b-cmt r"><b>${ov && Lo !== q.a ? 'Correta pelo seu gabarito.' : 'Correta.'}</b> ${q.c ? esc(q.c) : 'Sem comentário disponível para esta questão.'}</div>`;
+    else if (done && ov && Lo === q.a) h += '<div class="b-cmt n"><b>Correta no gabarito original.</b></div>';
+    else if (done && i === sel && !anul) h += '<div class="b-cmt w"><b>Sua resposta.</b> Veja o comentário na alternativa correta.</div>';
+    h += '</div>';
+  });
+  h += '</div>';
+  if (done && anul && q.c) h += `<div class="b-note"><b>Observação:</b> ${esc(q.c)}</div>`;
+  if (done && q.c) h += `<div class="b-src"><b>Fonte:</b> ${q.cb ? 'comentário escrito para esta plataforma, a partir do gabarito oficial da banca.' : 'comentário do material original da prova.'}</div>`;
+  if (ov) h += `<div class="b-mykey"><b>Você alterou o gabarito.</b> Gabarito original: ${Dl(q.a)}.${ov.why ? ` Seu motivo: “${esc(ov.why)}”.` : ''} <button type="button" class="b-lnk" data-b="restore">Restaurar gabarito original</button></div>`;
+  if (done && !anul && BQ.editKey === q.id) h += `<div class="b-keyedit"><span class="b-lbl">Escolha a alternativa que você considera correta</span><div class="b-kopts">${P.map((i, pos) => `<button type="button" class="b-kopt" aria-pressed="${BQ.ekSel === i}" data-b="kopt" data-k="${i}">${BL[pos]}</button>`).join('')}</div><div class="b-field"><label for="bkwhy">Motivo (opcional)</label><input type="text" id="bkwhy" placeholder="Ex.: o gabarito oficial está desatualizado" value="${esc((ov || {}).why || '')}"></div><div class="b-actions"><button type="button" class="b-btn primary" data-b="ksave" ${BQ.ekSel === null ? 'disabled' : ''}>Salvar gabarito</button><button type="button" class="b-btn" data-b="kcancel">Cancelar</button></div></div>`;
+  h += `<div class="b-field"><label for="bqnote">Minhas anotações</label><textarea id="bqnote" rows="2" data-q="${q.id}" placeholder="Ex.: caí na pegadinha do potássio">${esc(bqNote(q.id))}</textarea></div>`;
+  h += `<div class="b-actions"><button type="button" class="b-btn" data-b="prev" ${ci === 0 ? 'disabled' : ''}>← Anterior</button>`;
+  if (!done) h += `<button type="button" class="b-btn primary" data-b="validate" ${BQ.pending === null ? 'disabled' : ''}>Validar</button>`;
+  else { h += '<button type="button" class="b-btn" data-b="redo">Refazer questão</button>'; if (!anul && BQ.editKey !== q.id) h += '<button type="button" class="b-btn" data-b="chkey">Mudar gabarito</button>'; }
+  h += `<span class="b-spacer"></span><button type="button" class="b-btn ${done ? 'primary' : ''}" data-b="next" ${ci >= L.length - 1 ? 'disabled' : ''}>Próxima →</button></div>`;
+  return h;
+}
+function bqRedraw(scroll) {
+  if (view !== 'banco') return;
+  const L = BQ.list; const ci = bqCurIdx(L); const card = $('#bcard'); if (!card) { render(); return; }
+  card.innerHTML = bqCard(L, ci);
+  const g = $('#bgrid'); if (g) { g.querySelectorAll('.b-cell').forEach(c => { const i = Number(c.dataset.i), q = L[i], s = bqStatus(q); c.className = `b-cell ${s === 'new' ? '' : s} ${i === ci ? 'cur' : ''} ${bqMark(q.id) ? 'mk' : ''} ${bqNote(q.id) ? 'nt' : ''}`; }); const cc = g.querySelector('.b-cell.cur'); if (cc) { const gr = g.getBoundingClientRect(), cr = cc.getBoundingClientRect(); if (cr.top < gr.top || cr.bottom > gr.bottom) g.scrollTop += cr.top - gr.top - 40; } }
+  if (scroll && innerWidth <= 1180) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function bqGo(i, scroll = true) { const L = BQ.list; if (!L.length) return; i = Math.max(0, Math.min(L.length - 1, i)); F.cur = L[i].id; BQ.pending = null; BQ.editKey = false; saveF(); bqRedraw(scroll); }
+function bqValidate() {
+  const q = BQ.list[bqCurIdx(BQ.list)]; if (!q || BQ.pending === null) return; const Lo = 'ABCD'[BQ.pending]; BQ.pending = null;
+  if (q.a === 'X') { put('resp', q.id, Object.assign({ n: 0, c: 0 }, S.resp[q.id] || {}, { a: Lo, ok: true, n: ((S.resp[q.id] || {}).n || 0) + 1, t: new Date().toISOString(), d: todayISO() })); }
+  else answerQ(q.id, Lo);
+  render();
+}
+function bqKeyFix(q) { const r0 = S.resp[q.id]; if (r0 && r0.a) put('resp', q.id, Object.assign({}, r0, { ok: r0.a === keyOf(q) })); }
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('.bq [data-b]'); if (!b) return; const a = b.dataset.b; const L = BQ.list; const ci = bqCurIdx(L); const q = L[ci];
+  if (a === 'mod') { F.mod = b.dataset.m; F.area = ''; F.cur = null; BQ.pending = null; render(); return; }
+  if (a === 'go') { bqGo(Number(b.dataset.i)); return; }
+  if (a === 'prev') { bqGo(ci - 1); return; } if (a === 'next') { bqGo(ci + 1); return; }
+  if (a === 'reshuffle') { F.seed = (F.seed || 1) + 1; render(); return; }
+  if (a === 'focus') { const on = !document.body.classList.contains('bqfocus'); document.body.classList.toggle('bqfocus', on); LS.set('suseme-bqfocus', on); bqRedraw(); return; }
+  if (!q) return;
+  if (a === 'star') { const r0 = S.resp[q.id] || {}; put('resp', q.id, Object.assign({ n: 0, c: 0, ok: false, a: null, t: new Date().toISOString(), d: todayISO() }, r0, { f: !r0.f })); bqRedraw(); return; }
+  if (a === 'opt') { const i = Number(b.dataset.o), now = Date.now();
+    if (BQ.lastClick.i === i && BQ.lastClick.id === q.id && now - BQ.lastClick.t < 450) { BQ.lastClick = {}; BQ.pending = i; getSelection()?.removeAllRanges(); bqValidate(); return; }
+    BQ.lastClick = { i, id: q.id, t: now }; BQ.pending = i; bqRedraw(); $(`#bcard [data-o="${i}"]`)?.focus(); return; }
+  if (a === 'validate') { bqValidate(); return; }
+  if (a === 'redo') { const r0 = S.resp[q.id]; if (r0) put('resp', q.id, Object.assign({}, r0, { n: 0 })); BQ.pending = null; render(); return; }
+  if (a === 'chkey') { BQ.editKey = q.id; BQ.ekSel = 'ABCD'.indexOf(keyOf(q)); bqRedraw(); return; }
+  if (a === 'kopt') { const w = $('#bkwhy')?.value || ''; BQ.ekSel = Number(b.dataset.k); bqRedraw(); const k = $('#bkwhy'); if (k) k.value = w; return; }
+  if (a === 'ksave') { const why = ($('#bkwhy')?.value || '').trim(); const La = 'ABCD'[BQ.ekSel]; mkSet(q.id, { key: La === q.a ? null : { a: La, why } }); BQ.editKey = false; bqKeyFix(q); render(); return; }
+  if (a === 'kcancel') { BQ.editKey = false; bqRedraw(); return; }
+  if (a === 'restore') { mkSet(q.id, { key: null }); bqKeyFix(q); render(); return; }
+});
+document.addEventListener('click', e => { const m = e.target.closest && e.target.closest('.bq mark.hl'); if (!m || !getSelection().isCollapsed) return; const host = m.closest('[data-hlq]'); const id = host.dataset.hlq, f = host.dataset.hlf, k = 'h' + f; mkSet(id, { [k]: (mkOf(id)[k] || []).filter((_, i) => i !== Number(m.dataset.hi)) }); hlRefresh(id, f); });
+document.addEventListener('contextmenu', e => { const o = e.target.closest && e.target.closest('.bq .b-opt:not(.locked) [data-o]'); if (!o || e.shiftKey) return; e.preventDefault(); const q = BQ.list[bqCurIdx(BQ.list)]; const Lo = 'ABCD'[Number(o.dataset.o)]; strike(q.id, Lo); if (BQ.pending === Number(o.dataset.o) && (mkOf(q.id).x || '').includes(Lo)) BQ.pending = null; bqRedraw(); });
+let bqNT = null;
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.id === 'bqnote') { const id = t.dataset.q, q = Q[id]; clearTimeout(bqNT); bqNT = setTimeout(() => { const v = t.value.trim(); if (v) put('notas', 'q_' + id, { kind: 'q', ref: id, area: q.ar, text: t.value, upd: new Date().toISOString() }); else if (S.notas['q_' + id]) del('notas', 'q_' + id); const c = $(`#bgrid .b-cell.cur`); if (c) c.classList.toggle('nt', !!v); }, 400); return; }
+  if (t.dataset.bf === 'q') { clearTimeout(bqNT); bqNT = setTimeout(() => { F.q = t.value; F.cur = null; render(); const el = $('#bf-q'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 300); }
+});
+document.addEventListener('change', e => {
+  const t = e.target; if (!t.dataset || !t.dataset.bf || t.dataset.bf === 'q') return;
+  BQ.filtOpen = true; const k = t.dataset.bf; F[k] = t.type === 'checkbox' ? t.checked : t.value; if (k !== 'sho') F.cur = null; BQ.pending = null; render();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && document.body.classList.contains('bqfocus')) { document.body.classList.remove('bqfocus'); LS.set('suseme-bqfocus', false); bqRedraw(); return; }
+  if (view !== 'banco' || e.ctrlKey || e.metaKey || e.altKey) return;
+  if ($('.ovl:not([hidden])') || ($('#ctx') && !$('#ctx').hidden)) return;
+  const tg = e.target.tagName; if (tg === 'INPUT' || tg === 'TEXTAREA' || tg === 'SELECT') return;
+  const L = BQ.list; const ci = bqCurIdx(L); const q = L[ci]; if (!q) return; const done = !!R(q.id), k = e.key;
+  if (k === 'ArrowRight' || k === 'j' || k === 'J') { bqGo(ci + 1, false); e.preventDefault(); e.stopImmediatePropagation(); return; }
+  if (k === 'ArrowLeft' || k === 'k' || k === 'K') { bqGo(ci - 1, false); e.preventDefault(); e.stopImmediatePropagation(); return; }
+  if (k === 'r' || k === 'R') { $('.bq [data-b=star]')?.click(); e.preventDefault(); e.stopImmediatePropagation(); return; }
+  if (k === 'Enter') { const v = $('.bq [data-b=validate]'); if (v && !v.disabled) { v.click(); e.preventDefault(); } else if (done && ci < L.length - 1) { bqGo(ci + 1, false); e.preventDefault(); } e.stopImmediatePropagation(); return; }
+  const pos = 'abcd'.indexOf(k.toLowerCase()); const posN = '1234'.indexOf(k); const p = pos >= 0 ? pos : posN;
+  if (p >= 0 && !done && k.length === 1) { const i = bqPerm(q)[p]; e.preventDefault(); e.stopImmediatePropagation(); if (e.shiftKey && pos >= 0) { strike(q.id, 'ABCD'[i]); if (BQ.pending === i) BQ.pending = null; bqRedraw(); return; } BQ.pending = i; bqRedraw(); return; }
+  if ('fgnFGN'.includes(k)) { e.stopImmediatePropagation(); if (k.toLowerCase() === 'n') { e.preventDefault(); $('#bqnote')?.focus(); } }
+}, true);
+if (LS.get('suseme-bqfocus', false)) document.body.classList.add('bqfocus');
+addEventListener('hashchange', () => { if (location.hash !== '#banco') document.body.classList.remove('bqfocus'); else if (LS.get('suseme-bqfocus', false)) document.body.classList.add('bqfocus'); });
+
 /* ---------- ações ---------- */
 function openTask(date, i) {
   const it = dayItems(date).find(x => x.k === String(i)); const a = it && it.a; if (!a) return;
-  if (a.b != null) { Object.assign(F, { area: String(a.b), ex: '', st: 'nao', q: '', page: 0 }); return go('banco'); }
+  if (a.b != null) { Object.assign(F, { mk: false, nt: false, cur: null, area: String(a.b), ex: '', st: 'nao', q: '', page: 0 }); return go('banco'); }
   if (a.p) { SIM.cfg.mode = 'prova'; SIM.cfg.ex = a.p; return buildSim(); }
   if (a.mix) { SIM.cfg.mode = 'oficial'; return buildSim(); }
-  if (a.rev) { Object.assign(F, { area: '', ex: '', st: 'erradas', q: '', page: 0 }); return go('banco'); }
+  if (a.rev) { Object.assign(F, { mk: false, nt: false, cur: null, area: '', ex: '', st: 'erradas', q: '', page: 0 }); return go('banco'); }
   if (a.notas) return go('anotacoes');
-  if (a.fraco != null) { const w = weakest()[a.fraco]; Object.assign(F, { area: w ? String(w.i) : '', ex: '', st: 'todas', q: '', page: 0 }); return go('banco'); }
+  if (a.fraco != null) { const w = weakest()[a.fraco]; Object.assign(F, { mk: false, nt: false, cur: null, area: w ? String(w.i) : '', ex: '', st: 'todas', q: '', page: 0 }); return go('banco'); }
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
@@ -1247,7 +1413,7 @@ document.addEventListener('click', e => {
   if (act === 'replan') return replan();
   if (act === 'backup') return doBackup();
   if (act === 'anki') return doAnki();
-  if (act === 'trainTop') { Object.assign(F, { area: '', ex: '', st: 'todas', q: '', page: 0, top: b.dataset.t }); return go('banco'); }
+  if (act === 'trainTop') { Object.assign(F, { mk: false, nt: false, cur: null, area: '', ex: '', st: 'todas', q: '', page: 0, top: b.dataset.t }); return go('banco'); }
   if (act === 'revtab') { revTab = b.dataset.t; cardFlip = false; render(); return; }
   if (act === 'cardFlip') { cardFlip = true; render(); return; }
   if (act === 'cardAns') { const id = b.dataset.id, ok = b.dataset.ok === '1'; const c0 = S.cards[id] || { box: -1 }; const nb = ok ? c0.box + 1 : 0; put('cards', id, nb >= IVC.length ? { box: nb, done: true } : { box: nb, due: addD(todayISO(), IVC[Math.max(0, nb)]) }); cardFlip = false; render(); return; }
@@ -1271,10 +1437,10 @@ document.addEventListener('click', e => {
   if (act === 'pmonth') { planMonth = b.dataset.m; render(); return; }
   if (act === 'pnotesave') { const d = b.dataset.d; const t = $('#pn-' + d).value; put('pl', d, Object.assign({}, S.pl[d] || {}, { nota: t })); toast('Salvo'); return; }
   if (act === 'task') return openTask(b.dataset.d, Number(b.dataset.i));
-  if (act === 'train') { Object.assign(F, { area: b.dataset.a, ex: '', st: 'nao', q: '', page: 0 }); return go('banco'); }
-  if (act === 'gowrong') { Object.assign(F, { area: '', ex: '', st: 'erradas', q: '', page: 0 }); return go('banco'); }
+  if (act === 'train') { Object.assign(F, { mk: false, nt: false, cur: null, area: b.dataset.a, ex: '', st: 'nao', q: '', page: 0 }); return go('banco'); }
+  if (act === 'gowrong') { Object.assign(F, { mk: false, nt: false, cur: null, area: '', ex: '', st: 'erradas', q: '', page: 0 }); return go('banco'); }
   if (act === 'pg') { F.page += Number(b.dataset.d); saveF(); render(); window.scrollTo(0, 0); return; }
-  if (act === 'fclear') { Object.assign(F, { area: '', ex: '', st: 'todas', q: '', page: 0, top: '', idx: 0 }); saveF(); render(); return; }
+  if (act === 'fclear') { Object.assign(F, { mk: false, nt: false, cur: null, area: '', ex: '', st: 'todas', q: '', page: 0, top: '', idx: 0 }); saveF(); render(); return; }
   if (act === 'banksim') { const ids = filtered().slice(0, 40).map(q => q.id).filter(id => Q[id].a !== 'X'); newSim(`Do banco · ${ids.length} questões`, ids, Math.round(ids.length * 3), 'pers'); return; }
   if (act === 'smode') { SIM.cfg.mode = b.dataset.m; render(); return; }
   if (act === 'sarea') { const a = Number(b.dataset.a); const i = SIM.cfg.areas.indexOf(a); if (i >= 0) SIM.cfg.areas.splice(i, 1); else SIM.cfg.areas.push(a); b.setAttribute('aria-pressed', i < 0); return; }
