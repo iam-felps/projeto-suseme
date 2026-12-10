@@ -76,7 +76,7 @@ const PLAN = [
  ["2027-01-11", "Pediatria + Oncologia", [["Doença de Kawasaki"], ["Calendário vacinal"], ["Hidratação pediátrica"], ["Síndrome de lise tumoral"], ["Síndrome de veia cava superior"], ["Hipercalcemia"]]],
  ["2027-01-12", "Simulado: Prova 2018", [["Prova 2018 completa, 2h cronometradas", {"p": "2018"}], ["Corrigir e anotar os temas que errou"]]],
  ["2027-01-13", "Oncologia + Reumatologia", [["Análise do líquido ascítico e do derrame pleural"], ["Febre reumática"], ["Síndrome do anticorpo antifosfolípide (SAF)"], ["Hipertermia maligna"], ["Lúpus eritematoso sistêmico"]]],
- ["2027-01-14", "Simulado formato 2027", [["Simulado 10 SUS + 30 específicas, 2h", {"mix": 1}], ["Corrigir e anotar"]]],
+ ["2027-01-14", "Simulado: Prova 2025", [["Prova 2025 completa, 2h cronometradas", {"p": "2025"}], ["Corrigir e anotar os temas que errou"]]],
  ["2027-01-15", "Reumatologia + Dermatologia", [["Gota"], ["Artrite séptica"], ["Eritrodermia"], ["Psoríase"], ["Púrpura fulminante"], ["Urticárias"]]],
  ["2027-01-16", "Véspera", []],
  ["2027-01-17", "PROVA", [["Confirmar no edital o horário de abertura e fechamento dos portões"]]]
@@ -257,7 +257,7 @@ function vPainel() {
   </section>
   <section class="panel">
     <h2>Quanto cada área cai nas provas</h2>
-    <p class="muted small" style="margin:0">Questões no banco por área, de 2003 a 2024. A barra azul mostra quanto você já respondeu.</p>
+    <p class="muted small" style="margin:0">Questões no banco por área, de 2003 a 2025. A barra azul mostra quanto você já respondeu.</p>
     <div class="list" style="gap:8px">${st.slice().sort((a, b) => b.tot - a.tot).map(s => `<div class="hbar"><span>${esc(s.n)}</span><div class="track"><i style="width:${pct(s.ans, s.tot)}%"></i></div><span class="num small r">${s.ans}/${s.tot}</span></div>`).join('')}</div>
   </section>`;
 }
@@ -356,7 +356,7 @@ function filtered() {
 /* vBanco: ver BANCO DE QUESTÕES no formato do banco-questoes */
 
 /* ---------- SIMULADO ---------- */
-const SIM = { active: null, cur: 0, tick: null, confirm: false, review: null, cfg: { mode: 'oficial', ex: '2024', areas: [], n: 30, src: 'todas', min: 90, real: true } };
+const SIM = { active: null, cur: 0, tick: null, confirm: false, review: null, cfg: { mode: 'oficial', ex: '2025', areas: [], n: 30, src: 'todas', min: 90, real: true } };
 function newSim(title, qids, min, kind) {
   const id = 's' + Date.now().toString(36);
   const s = { id, title, kind, qids, ans: {}, flag: {}, tq: {}, real: !!SIM.cfg.real && min > 0, start: new Date().toISOString(), min, left: min * 60, fin: null };
@@ -481,7 +481,7 @@ function vProvas() {
     <section class="list">${qs.map(q => qCard(q, provaGab ? { reveal: true, lock: true, chosen: R(q.id)?.a || null } : { lock: true, chosen: null })).join('')}</section>`;
   }
   const done = {}; for (const s of Object.values(S.sims)) if (s.fin && s.kind === 'prova') { const ex = Q[s.qids[0]].e; if (!done[ex] || s.score > done[ex].score) done[ex] = s; }
-  return `<section><h1>Provas na íntegra</h1><p class="muted" style="margin:6px 0 0;max-width:72ch">26 cadernos da SUSEME para Medicina. De 2003 a 2015 são cadernos separados de CTI e de Emergência, com comentários do material original. De 2017 a 2024 são cadernos da Atenção Hospitalar com gabarito oficial e comentários escritos para esta plataforma. Faltam 2016, 2025 e 2026.</p><p class="small" style="margin:8px 0 0">Edital, inscrição e local de prova: <a href="https://concurso.prefeitura.rio/" target="_blank" rel="noopener">Portal de Concursos da Prefeitura</a> (concurso.prefeitura.rio) · convocações: <a href="https://saude.prefeitura.rio/gestao-de-pessoas" target="_blank" rel="noopener">SMS – Gestão de Pessoas</a> (saude.prefeitura.rio/gestao-de-pessoas)</p></section>
+  return `<section><h1>Provas na íntegra</h1><p class="muted" style="margin:6px 0 0;max-width:72ch">27 cadernos da SUSEME para Medicina. De 2003 a 2015 são cadernos separados de CTI e de Emergência, com comentários do material original. De 2017 a 2025 são cadernos da Atenção Hospitalar com gabarito oficial e comentários escritos para esta plataforma. Faltam 2016 e 2026.</p><p class="small" style="margin:8px 0 0">Edital, inscrição e local de prova: <a href="https://concurso.prefeitura.rio/" target="_blank" rel="noopener">Portal de Concursos da Prefeitura</a> (concurso.prefeitura.rio) · convocações: <a href="https://saude.prefeitura.rio/gestao-de-pessoas" target="_blank" rel="noopener">SMS – Gestão de Pessoas</a> (saude.prefeitura.rio/gestao-de-pessoas)</p></section>
   <section class="list">${D.exams.map(e => {
     const ans = D.q.filter(q => q.e === e.id && R(q.id)).length; const best = done[e.id];
     return `<div class="exam"><span class="yr num">${e.y}</span><div><b>${esc(e.mod)}</b><div class="row small muted" style="gap:8px;margin-top:4px"><span>40 questões</span>${e.sus ? '<span class="chip pen">10 de SUS</span>' : ''}<span>${e.com === 'claude' ? 'Comentários da plataforma' : 'Comentários do material'}</span><span class="num">${ans}/40 respondidas</span>${best ? `<span class="chip ${best.score >= 20 ? 'ok' : 'bad'} num">Simulado: ${best.score}/${best.qids.length - (best.anul || 0)}</span>` : ''}</div></div>
@@ -852,7 +852,7 @@ function motCard() {
 }
 function topCard() {
   const T = topicIndex().slice(0, 15);
-  return `<section class="panel"><h2>Temas que a banca mais repete</h2><p class="muted small" style="margin:0">Em quantas provas cada tema caiu, de 2003 a 2024, e o seu acerto nele.</p>
+  return `<section class="panel"><h2>Temas que a banca mais repete</h2><p class="muted small" style="margin:0">Em quantas provas cada tema caiu, de 2003 a 2025, e o seu acerto nele.</p>
     <div class="scroll"><table><thead><tr><th>Tema</th><th class="r">Provas</th><th class="r">Questões</th><th class="r">Seu acerto</th><th></th></tr></thead><tbody>${T.map(t => { const st = topicStats(t); return `<tr><td>${esc(t.n)}</td><td class="r">${t.ny}</td><td class="r">${t.ids.length}</td><td class="r">${st.ans ? pct(st.ok, st.ans) + '% em ' + st.ans : '–'}</td><td><button class="btn s" data-act="trainTop" data-t="${topicIndex().indexOf(t)}">Treinar</button></td></tr>`; }).join('')}</tbody></table></div></section>`;
 }
 /* ---------- backup, Anki, sequência e metas ---------- */

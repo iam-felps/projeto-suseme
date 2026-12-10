@@ -1,5 +1,5 @@
 /* Preparatório SUSEME: funciona offline depois da primeira visita */
-const V = 'suseme-v10';
+const V = 'suseme-v11';
 const CORE = ['./', 'index.html', 'app.js', 'dados.json', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
